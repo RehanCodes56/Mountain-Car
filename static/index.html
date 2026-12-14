@@ -12,6 +12,7 @@
 </head>
 <body>
 <div class="stage"><canvas id="world"></canvas></div>
+<div class="boot" id="boot"><div class="spin"></div><span>Building the 3D world…</span></div>
 
 <div class="ui">
   <button class="fab" id="hideBtn" title="Hide or show panels (H)" aria-label="Hide or show panels"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -23,6 +24,7 @@
       <div class="row"><button class="btn" id="playBtn">Pause</button><button class="btn" id="replayBtn">Replay</button><button class="btn dark" id="trainBtn">Train again</button></div>
       <div class="row"><span class="lbl">Speed</span><div class="seg" id="spSeg"><button data-v="0.5">0.5×</button><button data-v="1" class="on">1×</button><button data-v="2">2×</button></div></div>
       <div class="row"><span class="lbl">After training</span><div class="seg" id="loopSeg"><button data-v="stop" class="on">Play once</button><button data-v="loop">Loop</button></div></div>
+      <div class="row"><span class="lbl">Graphics</span><div class="seg" id="gfxSeg"><button data-v="auto" class="on">Auto</button><button data-v="high">High</button><button data-v="low">Smooth (low)</button></div></div>
       <div class="row"><span class="lbl">Camera</span><div class="seg" id="camSeg"><button data-v="orbit" class="on">Orbit</button><button data-v="follow">Follow car</button></div></div>
       <div class="row"><span class="lbl">Learning rate α</span><div class="seg" id="alSeg"><button data-v="auto">Auto</button><button data-v="0.1">0.1</button><button data-v="0.25">0.25</button><button data-v="0.5" class="on">0.5</button><button data-v="0.75">0.75</button><button data-v="1">1.0</button><button data-v="0">0</button></div></div>
       <div class="row"><button class="btn" id="sweepBtn">Compare learning rates</button></div>

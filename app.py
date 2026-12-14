@@ -28,7 +28,7 @@ import numpy as np
 LAMBDAS = [0.0, 0.4, 0.7, 0.9, 0.95]     # the lambda values we compare
 ALPHA = 0.5                              # default learning rate (split over the 8 tilings)
 EPISODES = 200                           # episodes per run
-RUNS = 5                                 # independent runs per lambda (averaged)
+RUNS = 3 if os.environ.get("PORT") else 5   # independent runs per lambda (averaged); 3 on free hosting, which has a very weak CPU
 MAX_STEPS = 1000                         # step limit per episode
 
 # ----------------------------- 1. environment -------------------------------
@@ -123,6 +123,19 @@ def smooth(x, k=5):
 
 
 # ----------------------------- 4. the experiment ----------------------------
+def lower_priority():
+    """Give the training thread a lower priority, so the browser (3D animation) always gets the CPU first."""
+    try:
+        if hasattr(os, "setpriority"):                                   # Linux, macOS
+            os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), 5)
+        else:                                                            # Windows
+            import ctypes
+            k = ctypes.windll.kernel32
+            k.SetThreadPriority(k.GetCurrentThread(), -1)                # THREAD_PRIORITY_BELOW_NORMAL
+    except Exception:
+        pass
+
+
 ALPHA_GRID = [0.1, 0.25, 0.5, 0.75, 1.0]   # learning rates tested by "Auto"
 
 
@@ -162,6 +175,7 @@ class Lab:
         return min(scores, key=scores.get), scores
 
     def _train(self, gen):
+        lower_priority()
         if self.auto:
             res = self._tune(gen)
             if res is None:
@@ -227,6 +241,7 @@ class Sweep:
         threading.Thread(target=self._run, daemon=True).start()
 
     def _run(self):
+        lower_priority()
         e, grid, total, done = np.zeros(N_WEIGHTS), [], len(LAMBDAS) * len(SWEEP_ALPHAS) * self.RUNS, 0
         for lam in LAMBDAS:
             row = []
@@ -317,7 +332,7 @@ def main():
     ap.add_argument("--host", default=None)
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
-    sys.setswitchinterval(0.001)          # let the web server answer quickly while training runs
+    sys.setswitchinterval(0.002)          # let the web server answer quickly while training runs
     missing = [n for n in ("index.html", "style.css", "app.js") if find_asset(n) is None]
     if missing:
         raise SystemExit("Missing files next to app.py (or in a 'static' folder): " + ", ".join(missing))

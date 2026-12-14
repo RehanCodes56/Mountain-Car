@@ -4,7 +4,7 @@ import { World, Surface } from '/static/scene3d.js';
 const $ = s => document.querySelector(s);
 const LAMS = [0, 0.4, 0.7, 0.9, 0.95];
 const COLORS = { 0: '#4f8cf5', 0.4: '#38c172', 0.7: '#f0b429', 0.9: '#f2704f', 0.95: '#8b6cf0' };
-const S = { watch: 0.9, state: null, poll: null, playing: true, speed: 1, alpha: 0.5, loop: false, doneShown: false };
+const S = { gfx: (new URLSearchParams(location.search).get('gfx') || 'auto'), watch: 0.9, state: null, poll: null, playing: true, speed: 1, alpha: 0.5, loop: false, doneShown: false };
 const BASE_SPS = 30;                                      // car steps per second at 1x
 
 async function api(path, body) {
@@ -17,7 +17,9 @@ async function api(path, body) {
 let world, surface;
 try { world = new World($('#world')); surface = new Surface($('#surf')); }
 catch (e) { $('#nogl').hidden = false; console.error(e); }
-if (world) world.setColor(COLORS[S.watch]);
+if (world) { world.setColor(COLORS[S.watch]);
+  world.onQuality = q => { if (surface) surface.interval = [0.1, 0.05, 0.033][q]; };
+  if (S.gfx === 'low') world.setQuality(0); else if (S.gfx === 'high') world.setQuality(2); }
 
 /* ---------- replay of the agent's greedy trips ---------- */
 let R = null, ri = 0, frac = 0, hold = 0, loading = false, sim = { p: -0.5, v: 0, act: 1 };
@@ -51,9 +53,17 @@ function flash(t) { const el = $('#result'); el.hidden = false; el.dataset.msg =
 function renderResult() { const el = $('#result'), st = S.state, s = st && [st.note, st.summary].filter(Boolean).join(' '); el.hidden = !s; if (s) el.textContent = s; }
 
 let last = performance.now();
+let frames = 0, bootTrain = false, qSum = 0, qN = 0;
+function adaptQuality(dt) {                       // slow computer? lower the graphics a step (never raises it again, so it cannot flicker)
+  if (!world || S.gfx !== 'auto' || frames < 40 || dt > 0.2 || document.hidden) return;
+  qSum += dt; qN++; if (qN < 45) return; const avg = qSum / qN; qSum = qN = 0;
+  if (avg > 1 / 32 && world.quality > 0) world.setQuality(world.quality - 1);
+}
 function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.25); last = now;
   stepReplay(dt, now); world && world.render(dt); surface && surface.render(dt); requestAnimationFrame(loop);
+  adaptQuality(dt); frames++; if (frames === 4) $('#boot').classList.add('gone');                 // the 3D world is on screen
+  if (bootTrain && frames >= 24) { bootTrain = false; train(); }                // start training only after the scene is smooth
 }
 
 /* ---------- learning curves (log scale so small differences stay visible) ---------- */
@@ -151,9 +161,10 @@ function renderSweep(sw) {
 $('#sweepBtn').addEventListener('click', () => { if (S.state && ['training', 'tuning'].includes(S.state.status)) { $('#alHint').textContent = 'Wait until training finishes, then compare.'; return; } openSweep(); });
 $('#sweepClose').addEventListener('click', () => { $('#sweepModal').hidden = true; clearInterval(swTimer); });
 seg('#loopSeg', v => { S.loop = v === 'loop'; if (S.loop && S.state && S.state.status === 'done') nextRollout(); });
+seg('#gfxSeg', v => { S.gfx = v; if (world && v !== 'auto') world.setQuality(v === 'low' ? 0 : 2); qSum = qN = 0; });
 seg('#alSeg', v => { S.alpha = v === 'auto' ? 'auto' : +v; train(); });
 window.addEventListener('resize', drawChart);
 setInterval(() => { if (S.state && S.state.status === 'training') refreshSurface(); }, 1800);
 
 renderLegend(); drawChart(); requestAnimationFrame(loop);
-api('/api/state').then(st => st.status === 'idle' ? train() : (S.poll = setInterval(poll, 450), poll())).catch(() => { $('#phase').textContent = 'Backend not running. Start: python app.py'; });
+api('/api/state').then(st => st.status === 'idle' ? (bootTrain = true) : (S.poll = setInterval(poll, 450), poll())).catch(() => { $('#phase').textContent = 'Backend not running. Start: python app.py'; });

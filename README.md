@@ -8,14 +8,20 @@ Five λ values (0, 0.4, 0.7, 0.9, 0.95) are trained side by side and compared.
 
 All learning is written in Python (NumPy) in `app.py`. The browser (`static/`) only draws the results in 3D.
 
-## Run it
+**Live demo:** https://mountain-car.onrender.com (free hosting: the first visit can take about a minute to wake up)
+
+## Run it on your computer
 
 ```
+git clone https://github.com/RehanCodes56/Mountain-Car.git
+cd Mountain-Car
 pip install -r requirements.txt
 python app.py
 ```
 
-Open http://127.0.0.1:8765 in Chrome or Edge.
+Open http://127.0.0.1:8765 in Chrome or Edge. Training starts by itself.
+
+If the 3D view is slow on your computer, the page lowers its graphics automatically. You can also choose **Graphics → Smooth (low)** in Settings, or open `http://127.0.0.1:8765/?gfx=low`.
 
 ## Algorithm
 

@@ -48,9 +48,9 @@ function terrainH(X, Z) {
 /* ------------------------------------------------------------------ main scene */
 export class World {
   constructor(canvas) {
-    this.canvas = canvas; this.follow = false; this.t = 0; this.celebrate = 0; this.offx = 0.1; this.offxTarget = 0.1;
+    this.canvas = canvas; this.quality = 2; this.dprBase = window.devicePixelRatio || 1; this.shadowEvery = 2; this.follow = false; this.t = 0; this.celebrate = 0; this.offx = 0.1; this.offxTarget = 0.1;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.setClearColor(0x000000, 0);
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0xb9d6ee, 55, 100);
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 220); this.homePos = new THREE.Vector3(11, 18.5, 29); this.camera.position.copy(this.homePos);
@@ -61,12 +61,13 @@ export class World {
     this.buildLights(); this.buildTerrain(); this.buildScenery(); this.buildFlag(); this.buildCar(); this.buildTrail(); this.buildConfetti(); this.buildClouds();
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement || canvas); this.resize();
     this.setCar(-0.5, 0, 1);
+    this.confetti.visible = true; this.renderer.compile(this.scene, this.camera); this.confetti.visible = false;   // pre-compile shaders: no hitch at the first goal
   }
   buildLights() {
     const s = this.scene; s.add(new THREE.HemisphereLight(0xe3f2ff, 0xb7d3a0, 1.0));
     const d = new THREE.DirectionalLight(0xfff0d6, 2.6); d.position.set(-10, 17, 12); d.castShadow = true;
-    d.shadow.mapSize.set(2048, 2048); Object.assign(d.shadow.camera, { left: -21, right: 14, top: 13, bottom: -13, near: 1, far: 70 });
-    d.shadow.bias = -0.0005; d.shadow.normalBias = 0.04; d.shadow.radius = 4; s.add(d);
+    d.shadow.mapSize.set(1024, 1024); Object.assign(d.shadow.camera, { left: -21, right: 14, top: 13, bottom: -13, near: 1, far: 70 });
+    d.shadow.bias = -0.0005; d.shadow.normalBias = 0.04; d.shadow.radius = 4; s.add(d); this.sun = d;
     const fill = new THREE.DirectionalLight(0xdbeaff, 0.55); fill.position.set(8, 6, 16); s.add(fill);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(75, 48), new THREE.MeshStandardMaterial({ color: 0xbdd9ee, roughness: 1 }));
     floor.rotation.x = -Math.PI / 2; floor.position.y = BASE - 0.02; floor.receiveShadow = true; s.add(floor);
@@ -221,6 +222,12 @@ export class World {
   }
   applyOffset() { if (!this.w) return; this.camera.setViewOffset(this.w, this.h, -this.w * this.offx, -this.h * 0.04, this.w, this.h); this.camera.updateProjectionMatrix(); }
   setCentered(on) { this.offxTarget = on ? 0 : 0.1; }
+  /* graphics quality: 2 = high, 1 = medium, 0 = low (no shadows, fewer pixels). The page lowers it by itself on slow computers. */
+  setQuality(q) {
+    this.quality = q; this.renderer.setPixelRatio([0.75, 1, Math.min(this.dprBase, 1.5)][q]);
+    this.sun.castShadow = q > 0; this.shadowEvery = q === 2 ? 2 : 3; this.resize();
+    document.body.classList.toggle('lowgfx', q === 0); if (this.onQuality) this.onQuality(q);
+  }
   setColor(hex) { this.color.set(hex); }                    // the trail shows which lambda is driving
   resetTrail() { this.hist = []; }
   setCar(p, v, act) {
@@ -255,6 +262,7 @@ export class World {
     if (this.follow && this.pos !== undefined) { const tg = new THREE.Vector3(wx(this.pos), wy(this.pos) + 0.8, 0);
       this.controls.target.lerp(tg, 0.06); const off = this.camera.position.clone().sub(this.controls.target); const want = new THREE.Vector3(6, 4.2, 10);
       this.camera.position.copy(this.controls.target).add(off.lerp(want, 0.03)); }
+    this.frameNo = (this.frameNo || 0) + 1; if (this.sun.castShadow && this.frameNo % this.shadowEvery === 0) this.renderer.shadowMap.needsUpdate = true;     // shadows are refreshed every 2nd or 3rd frame
     this.controls.update(); this.renderer.render(this.scene, this.camera);
   }
   setFollow(on) { this.follow = on; if (!on) { this.controls.target.copy(this.lookAt); this.camera.position.copy(this.homePos); } }
@@ -264,7 +272,7 @@ export class World {
 export class Surface {
   constructor(canvas) {
     this.canvas = canvas; const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.setClearColor(0x000000, 0);
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); r.setClearColor(0x000000, 0);
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100); this.camera.position.set(10.5, 8.5, 11.5); this.camera.lookAt(0, 1.4, 0);
     this.n = 36; const n = this.n, geo = this.geo = new THREE.PlaneGeometry(10, 10, n - 1, n - 1); geo.rotateX(-Math.PI / 2);
     geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * n * 3), 3));
@@ -284,5 +292,9 @@ export class Surface {
       p.setY(k, t * 4.6); col.setHSL(0.62 - 0.62 * t, 0.62, 0.74 - 0.08 * t); c.setXYZ(k, col.r, col.g, col.b); }
     p.needsUpdate = c.needsUpdate = true;
   }
-  render(dt) { this.t += dt; this.group.rotation.y = Math.sin(this.t * 0.35) * 0.55 - 0.1; this.renderer.render(this.scene, this.camera); }
+  render(dt) {
+    this.t += dt; this.acc = (this.acc || 0) + dt; if (this.acc < (this.interval || 0.033)) return; this.acc = 0;
+    if (!this.canvas.offsetParent || document.body.classList.contains('hide')) return;
+    this.group.rotation.y = Math.sin(this.t * 0.35) * 0.55 - 0.1; this.renderer.render(this.scene, this.camera);
+  }
 }
