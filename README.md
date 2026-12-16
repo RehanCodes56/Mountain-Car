@@ -23,6 +23,10 @@ Open http://127.0.0.1:8765 in Chrome or Edge. Training starts by itself.
 
 If the 3D view is slow on your computer, the page lowers its graphics automatically. You can also choose **Graphics → Smooth (low)** in Settings, or open `http://127.0.0.1:8765/?gfx=low`.
 
+## The world
+
+Asphalt mountain road with guard rail, highway traffic, town, lake, windmills, mountains and a Day/Evening switch (Settings).
+
 ## Algorithm
 
 - State: position and velocity, coded with 8 tilings of 9×9 tiles. Q(s,a) is the sum of the 8 active weights.

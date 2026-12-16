@@ -35,7 +35,10 @@ function setCards(reward) {
   $('#sLam').textContent = S.watch; $('#sAct').textContent = ACT[sim.act]; $('#sRew').textContent = reward; updateMini();
 }
 function stepReplay(dt, now) {
-  if (!R) return; let reward = '0';
+  if (!R) {                                           // until Python sends the first trip, the car rocks in the valley (preview only)
+    sim.p = -0.52 + 0.2 * Math.sin(now / 520); sim.act = Math.cos(now / 520) > 0 ? 2 : 0; world && world.setCar(sim.p, 0, sim.act); return;
+  }
+  let reward = '0';
   if (!R.finished && now >= hold) {
     const boost = (!R.reached && S.state && S.state.status !== 'done') ? 3 : 1;        // an agent that has not learned yet: skip ahead
     if (S.playing) frac += dt * BASE_SPS * S.speed * boost;
@@ -63,7 +66,7 @@ function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.25); last = now;
   stepReplay(dt, now); world && world.render(dt); surface && surface.render(dt); requestAnimationFrame(loop);
   adaptQuality(dt); frames++; if (frames === 4) $('#boot').classList.add('gone');                 // the 3D world is on screen
-  if (bootTrain && frames >= 24) { bootTrain = false; train(); }                // start training only after the scene is smooth
+  if (bootTrain && frames >= 8) { bootTrain = false; train(); }                // start training only after the scene is smooth
 }
 
 /* ---------- learning curves (log scale so small differences stay visible) ---------- */
@@ -136,6 +139,7 @@ const toggleHide = () => { document.body.classList.toggle('hide'); world && worl
 $('#hideBtn').addEventListener('click', toggleHide);
 $('#setBtn').addEventListener('click', () => $('#settings').classList.toggle('closed'));
 window.addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey) toggleHide(); });
+seg('#todSeg', v => world && world.setEvening(v === 'evening'));
 seg('#spSeg', v => S.speed = +v);
 seg('#camSeg', v => world && world.setFollow(v === 'follow'));
 /* ---------- compare learning rates (Python trains every λ × α pair) ---------- */

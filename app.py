@@ -13,6 +13,7 @@ Run:   pip install numpy
        python app.py        (opens http://127.0.0.1:8765)
 """
 import argparse
+import gzip
 import json
 import os
 import sys
@@ -205,7 +206,7 @@ class Lab:
         reached = [a for a in agents if a["to200"] is not None]
         best = min(reached, key=lambda a: (a["to200"], a["last20"]))["lam"] if reached and k >= 20 else None
         return dict(status=self.status, k=k, episodes=EPISODES, alpha=self.alpha, tune=self.tune_k, note=self.note, scores=self.scores,
-                    agents=agents, best=best, summary=self.summary(agents, best))
+                    agents=agents, best=best, summary="" if self.alpha and best is None else self.summary(agents, best))
 
     @staticmethod
     def summary(agents, best):
@@ -280,15 +281,25 @@ def find_asset(name):
     return None
 
 
+ZIPPED = {}                              # compressed copies of the web files
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def reply(self, body, ctype, code=200):
+    def reply(self, body, ctype, code=200, cache="no-store", key=None):
+        squeeze = len(body) > 1000 and "gzip" in self.headers.get("Accept-Encoding", "")
+        if squeeze:                      # about 4x smaller, so the page starts much sooner
+            body = (ZIPPED.get(key) if key else None) or gzip.compress(body, 6)
+            if key:
+                ZIPPED[key] = body
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache)
+        if squeeze:
+            self.send_header("Content-Encoding", "gzip")
         self.end_headers()
         self.wfile.write(body)
 
@@ -308,7 +319,9 @@ class Handler(BaseHTTPRequestHandler):
         f = find_asset(name)
         if f is None:
             return self.send_error(404)
-        self.reply(f.read_bytes(), TYPES[f.suffix])
+        # the two libraries never change, so the browser may keep them for a day
+        keep = "public, max-age=86400" if f.name in ("three.module.min.js", "OrbitControls.js") else "no-cache"
+        self.reply(f.read_bytes(), TYPES[f.suffix], cache=keep, key=(f.name, f.stat().st_mtime))
 
     def do_POST(self):
         if self.path == "/api/sweep":

@@ -1,6 +1,7 @@
 /* 3D low-poly diorama for Mountain Car (three.js). It only draws what Python computed. */
 import * as THREE from 'three';
 import { OrbitControls } from '/static/OrbitControls.js';
+import { buildCountry } from '/static/country.js';
 
 export const hill = x => 0.38 * Math.sin(3 * x) + 0.45;      // same curve as the Python environment
 const SX = 7, SY = 4.2;                                       // world scale of the track
@@ -40,9 +41,9 @@ const prof = Z => { const a = Math.abs(Z); return a <= 0.95 ? 1 : Math.exp(-(((a
 function terrainH(X, Z) {
   const edge = smooth((Math.abs(Z) - 1.0) / 1.4);
   const n = 0.42 * Math.sin(0.7 * X + 1.3) * Math.cos(0.9 * Z + 0.4) + 0.28 * Math.sin(1.7 * X - 0.6 * Z) + 0.2 * Math.cos(2.3 * Z + X);
-  const rim = smooth((Math.min(X - XMIN, XMAX - X, ZMAX - Math.abs(Z))) / 1.2);        // sink slightly toward the edge
-  const lane = 1 - smooth((Math.abs(Z) - 0.9) / 0.8), inRange = smooth((X - wx(-1.2) + 0.6) / 0.6) * smooth((wx(0.6) + 1.2 - X) / 0.6);
-  return Math.max(0.12, (crest(X) * prof(Z) + n * edge + 0.55) * (0.55 + 0.45 * rim) - 0.86 * lane * inRange);        // ground under the road sits just below the road surface
+  const rim = smooth((Math.min(X - XMIN, XMAX - X, ZMAX - Math.abs(Z))) / 2.4);        // sink slightly toward the edge
+  const lane = 1 - smooth((Math.abs(Z) - 0.9) / 0.8), inRange = smooth((X - wx(-1.2) + 0.6) / 0.6) * smooth((XMAX + 1 - X) / 0.6);
+  return Math.max(0.12, (crest(X) * prof(Z) + n * edge + 0.55) * rim - 0.86 * lane * inRange);        // ground under the road sits just below the road surface
 }
 
 /* ------------------------------------------------------------------ main scene */
@@ -52,13 +53,13 @@ export class World {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.setClearColor(0x000000, 0);
-    this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0xb9d6ee, 55, 100);
+    this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0xb9d6ee, 60, 135);
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 220); this.homePos = new THREE.Vector3(11, 18.5, 29); this.camera.position.copy(this.homePos);
     this.lookAt = new THREE.Vector3(-3.2, 0.2, 0);
     const c = this.controls = new OrbitControls(this.camera, canvas);
     c.target.copy(this.lookAt); c.enableDamping = true; c.dampingFactor = 0.07; c.enablePan = false; c.minDistance = 9; c.maxDistance = 50;
     c.maxPolarAngle = Math.PI * 0.47; c.minPolarAngle = 0.2;
-    this.buildLights(); this.buildTerrain(); this.buildScenery(); this.buildFlag(); this.buildCar(); this.buildTrail(); this.buildConfetti(); this.buildClouds();
+    this.buildLights(); this.buildTerrain(); this.buildScenery(); this.buildFlag(); this.buildCar(); this.buildTrail(); this.buildConfetti(); this.buildClouds(); this.country = buildCountry(this.scene, wx);
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement || canvas); this.resize();
     this.setCar(-0.5, 0, 1);
     this.confetti.visible = true; this.renderer.compile(this.scene, this.camera); this.confetti.visible = false;   // pre-compile shaders: no hitch at the first goal
@@ -69,8 +70,6 @@ export class World {
     d.shadow.mapSize.set(1024, 1024); Object.assign(d.shadow.camera, { left: -21, right: 14, top: 13, bottom: -13, near: 1, far: 70 });
     d.shadow.bias = -0.0005; d.shadow.normalBias = 0.04; d.shadow.radius = 4; s.add(d); this.sun = d;
     const fill = new THREE.DirectionalLight(0xdbeaff, 0.55); fill.position.set(8, 6, 16); s.add(fill);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(75, 48), new THREE.MeshStandardMaterial({ color: 0xbdd9ee, roughness: 1 }));
-    floor.rotation.x = -Math.PI / 2; floor.position.y = BASE - 0.02; floor.receiveShadow = true; s.add(floor);
   }
   buildTerrain() {
     const nx = 84, nz = 41, dx = (XMAX - XMIN) / nx, dz = 2 * ZMAX / (nz - 1), V = [], rand = rng(11);
@@ -80,7 +79,7 @@ export class World {
       const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).normalize();
       const X = (a.x + b.x + c.x) / 3, Z = (a.z + b.z + c.z) / 3, H = (a.y + b.y + c.y) / 3, r = rand();
       let k; const shoulder = Math.abs(Z) < 1.5 && X > wx(-1.2) - 0.6 && X < wx(0.6) + 1.2;
-      if (shoulder) k = col(r < 0.5 ? '#a99a63' : '#9d8f5c');
+      if (shoulder) k = col(r < 0.5 ? '#b3a778' : '#a69a6c');
       else if (X < -6.4 && H > 1.7) k = H > 3.3 ? col('#c5683c') : col(r < 0.5 ? '#da854c' : '#d07842');
       else if (H > 3.15 && X > 0) k = n.y > 0.62 ? col('#f5f8fc') : col('#c9ced6');
       else if (H > 2.0 && X > -1) k = col(r < 0.5 ? '#9ba2ac' : '#adb3bc');
@@ -92,14 +91,6 @@ export class World {
       const a = V[i][j], b = V[i + 1][j], c = V[i + 1][j + 1], d = V[i][j + 1];
       if ((i + j) % 2) { tri(a, d, b); tri(b, d, c); } else { tri(a, d, c); tri(a, c, b); }
     }
-    // cliff walls around the island (brown layers)
-    const wall = (p0, p1) => { const bands = [['#8a5a3b', 0], ['#a56a43', 1], ['#c47b4b', 2]];
-      const t0 = p0.y, t1 = p1.y, span0 = t0 - BASE, span1 = t1 - BASE;
-      for (let b = 0; b < 3; b++) { const f0 = b / 3, f1 = (b + 1) / 3, k = col(bands[b][0]); k.offsetHSL(0, 0, (rand() - 0.5) * 0.04);
-        const q = [[p0.x, t0 - span0 * f0, p0.z], [p1.x, t1 - span1 * f0, p1.z], [p1.x, t1 - span1 * f1, p1.z], [p0.x, t0 - span0 * f1, p0.z]];
-        for (const idx of [[0, 3, 1], [1, 3, 2]]) for (const m of idx) { pos.push(...q[m]); colr.push(k.r, k.g, k.b); } } };
-    for (let i = 0; i < nx; i++) { wall(V[i][nz - 1], V[i + 1][nz - 1]); wall(V[i + 1][0], V[i][0]); }
-    for (let j = 0; j < nz - 1; j++) { wall(V[0][j], V[0][j + 1]); wall(V[nx][j + 1], V[nx][j]); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.93, side: THREE.DoubleSide }));
@@ -112,19 +103,24 @@ export class World {
     const fin = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ map: checkerTexture(2, 6), roughness: 0.9, side: THREE.DoubleSide })); fin.receiveShadow = true; this.scene.add(fin);
   }
   buildRoad() {
-    const N = 260, x0 = wx(-1.2) - 0.25, x1 = wx(0.6) + 0.55, hw = 0.95, th = 0.34, top = [], uv = [], idx = [], side = [], sidx = [];
+    const N = 260, x0 = wx(-1.2) - 0.25, x1 = XMAX, hw = 0.95, th = 0.34, top = [], uv = [], idx = [], side = [], sidx = [];
     for (let i = 0; i <= N; i++) { const X = x0 + (x1 - x0) * i / N, y = crest(X);
       top.push(X, y, -hw, X, y, hw); uv.push(i / N * 26, 0, i / N * 26, 1);
       side.push(X, y, -hw, X, y - th, -hw, X, y, hw, X, y - th, hw);
       if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); const b = i * 4; sidx.push(b, b + 1, b + 4, b + 1, b + 5, b + 4, b + 2, b + 6, b + 3, b + 3, b + 6, b + 7); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(top, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const k = c.getContext('2d');
-    k.fillStyle = '#d8c69f'; k.fillRect(0, 0, 256, 64); k.fillStyle = '#cdba90'; for (let i = 0; i < 90; i++) k.fillRect(Math.random() * 256, Math.random() * 64, 5, 2);
-    k.fillStyle = '#f4efe2'; k.fillRect(0, 4, 256, 3); k.fillRect(0, 57, 256, 3); k.fillStyle = '#fbf6e6'; k.fillRect(8, 30, 120, 4);
+    k.fillStyle = '#40454f'; k.fillRect(0, 0, 256, 64); k.fillStyle = '#4a505b'; for (let i = 0; i < 90; i++) k.fillRect(Math.random() * 256, Math.random() * 64, 4, 2);
+    k.fillStyle = '#f4f1e4'; k.fillRect(0, 3, 256, 3); k.fillRect(0, 58, 256, 3); k.fillStyle = '#ffc928'; k.fillRect(8, 30, 130, 4);
+    // guard rail on the far edge of the mountain road
+    const rail = new THREE.MeshStandardMaterial({ color: 0xdfe4ec, metalness: 0.5, roughness: 0.4 }), pts = [];
+    for (let i = 0; i <= 60; i++) { const X = x0 + (x1 - x0) * i / 60; pts.push(new THREE.Vector3(X, crest(X) + 0.34, -1.04)); }
+    this.scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.05, 5), rail));
+    for (let i = 0; i <= 60; i += 3) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.07), rail); post.position.set(pts[i].x, pts[i].y - 0.17, -1.04); this.scene.add(post); }
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4;
     const road = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, side: THREE.DoubleSide })); road.receiveShadow = true; this.scene.add(road);
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(side, 3)); sg.setIndex(sidx); sg.computeVertexNormals();
-    const wall = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0x9c8a5e, roughness: 1, side: THREE.DoubleSide })); wall.castShadow = wall.receiveShadow = true; this.scene.add(wall);
+    const wall = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0x6f747d, roughness: 1, side: THREE.DoubleSide })); wall.castShadow = wall.receiveShadow = true; this.scene.add(wall);
   }
   buildScenery() {
     const rand = rng(7), trees = [];
@@ -216,6 +212,12 @@ export class World {
       const c = new THREE.Group(); for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry((1.1 + rand() * 0.9) * s, 1), mat); b.position.set((k - 2) * 1.5 * s, rand() * 0.6 * s, (rand() - 0.5) * s); b.scale.y = 0.65; c.add(b); }
       c.position.set(x, y, z); this.scene.add(c); this.clouds.push(c); }
   }
+  setEvening(on) {
+    this.country.setEvening(on); this.scene.fog.color.set(on ? 0xd99a86 : 0xb9d6ee);
+    this.sun.color.set(on ? 0xff9a55 : 0xfff0d6); this.sun.intensity = on ? 1.7 : 2.6;
+    this.scene.children.forEach(o => { if (o.isHemisphereLight) o.intensity = on ? 0.55 : 1; });
+    this.renderer.shadowMap.needsUpdate = true; document.body.classList.toggle('evening', on);
+  }
   resize() {
     const p = this.canvas.parentElement || this.canvas, w = p.clientWidth, h = p.clientHeight; if (!w || !h) return;
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.w = w; this.h = h; this.applyOffset();
@@ -247,7 +249,7 @@ export class World {
     this.celebrate = 1.8; this.confetti.visible = true; this.confetti.geometry.attributes.color.needsUpdate = true;
   }
   render(dt) {
-    this.t += dt; const t = this.t;
+    this.t += dt; const t = this.t; this.country.update(dt);
     if (Math.abs(this.offx - this.offxTarget) > 0.0005) { this.offx += (this.offxTarget - this.offx) * Math.min(1, dt * 5); this.applyOffset(); }
     this.clouds.forEach((c, i) => { c.position.x += dt * (0.25 + i * 0.04); if (c.position.x > 34) c.position.x = -34; });
     const pa = this.cloth.geometry.attributes.position, b = this.clothBase;
