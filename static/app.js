@@ -26,7 +26,8 @@ let R = null, ri = 0, frac = 0, hold = 0, loading = false, sim = { p: -0.5, v: 0
 const ACT = ['◀ Left', 'Coast', 'Right ▶'];
 async function nextRollout() {
   if (loading || !S.state || !S.state.agents.length) return; loading = true;
-  try { const r = await api('/api/rollout?lam=' + S.watch); R = r; ri = 0; frac = 0; hold = 0; sim = { p: r.pos[0], v: 0, act: 1 }; world && world.resetTrail(); } catch (e) {}
+  try { const r = await api('/api/rollout?lam=' + S.watch); if (!r.reached && S.state.status !== 'done' && S.state.k < 10) { loading = false; return; }   // too early to be worth watching
+    R = r; ri = 0; frac = 0; hold = 0; sim = { p: r.pos[0], v: 0, act: 1 }; world && world.resetTrail(); } catch (e) {}
   loading = false;
 }
 let lastKey = '';
@@ -35,7 +36,8 @@ function setCards(reward) {
   $('#sLam').textContent = S.watch; $('#sAct').textContent = ACT[sim.act]; $('#sRew').textContent = reward; updateMini();
 }
 function stepReplay(dt, now) {
-  if (!R) {                                           // until Python sends the first trip, the car rocks in the valley (preview only)
+  if (!R) {
+    if (now > (S.retry || 0)) { S.retry = now + 1200; nextRollout(); }                                           // until Python sends the first trip, the car rocks in the valley (preview only)
     sim.p = -0.52 + 0.2 * Math.sin(now / 520); sim.act = Math.cos(now / 520) > 0 ? 2 : 0; world && world.setCar(sim.p, 0, sim.act); return;
   }
   let reward = '0';
@@ -91,8 +93,8 @@ function renderLegend() {
 /* ---------- state, training, controls ---------- */
 function renderCmp() {
   const st = S.state, t = $('#cmpTable'); if (!st || !st.agents.length) { t.innerHTML = ''; return; }
-  t.innerHTML = '<thead><tr><th>λ</th><th>Avg steps</th><th>To &lt;200</th><th></th></tr></thead><tbody>' + st.agents.map(a =>
-    `<tr class="${a.lam === S.watch ? 'sel' : ''}" data-l="${a.lam}"><td><span class="dot" style="background:${COLORS[a.lam]}"></span>${a.lam}</td><td>${a.last20 === null ? '–' : Math.round(a.last20)}</td><td>${a.to200 === null ? '–' : a.to200}</td><td>${st.best === a.lam ? '<span class="fast">Fastest</span>' : ''}</td></tr>`).join('') + '</tbody>';
+  t.innerHTML = '<thead><tr><th>λ</th><th>All avg</th><th>Last 20</th><th>To &lt;200</th><th></th></tr></thead><tbody>' + st.agents.map(a =>
+    `<tr class="${a.lam === S.watch ? 'sel' : ''}" data-l="${a.lam}"><td><span class="dot" style="background:${COLORS[a.lam]}"></span>${a.lam}</td><td>${a.avg === null ? '–' : Math.round(a.avg)}</td><td>${a.last20 === null ? '–' : Math.round(a.last20)}</td><td>${a.to200 === null ? '–' : a.to200}</td><td>${st.best === a.lam ? '<span class="fast">Fastest</span>' : ''}</td></tr>`).join('') + '</tbody>';
 }
 function updateMini() {
   const st = S.state; if (!st) return;

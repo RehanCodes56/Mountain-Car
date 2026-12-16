@@ -188,6 +188,7 @@ class Lab:
         for k in range(EPISODES):
             for lam in LAMBDAS:
                 for r in range(RUNS):
+                    np.random.seed(1000 * r + k)          # same start positions for every lambda: a fair comparison
                     if gen != self.generation:
                         return
                     self.sums[lam][k] += run_episode(self.W[lam][r], e, lam, self.alpha / N_TILINGS)
@@ -201,7 +202,8 @@ class Lab:
             curve = smooth(self.sums[lam][:k] / RUNS) if k else []
             last20 = float(self.sums[lam][max(0, k - 20):k].mean() / RUNS) if k else None
             to200 = next((i + 1 for i, v in enumerate(curve) if v <= 200), None)
-            agents.append(dict(lam=lam, curve=[round(v, 1) for v in curve],
+            avg = round(float(self.sums[lam][:k].mean() / RUNS), 1) if k else None
+            agents.append(dict(avg=avg, lam=lam, curve=[round(v, 1) for v in curve],
                                last20=None if last20 is None else round(last20, 1), to200=to200))
         reached = [a for a in agents if a["to200"] is not None]
         best = min(reached, key=lambda a: (a["to200"], a["last20"]))["lam"] if reached and k >= 20 else None

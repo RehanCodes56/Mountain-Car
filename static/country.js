@@ -13,7 +13,9 @@ export function buildCountry(scene, wx) {
     scene.add(im); return im;
   };
 
-  const ground = mesh(new THREE.PlaneGeometry(400, 400), mat(0x62ad33), 0, 0.08, 0); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+  const canvasTex = (w, h, draw, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); } return t; };
+  const grass = canvasTex(256, 256, g => { g.fillStyle = '#6a9c3c'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { g.fillStyle = ['#5c8c33', '#78a845', '#649638', '#83ad4c'][i % 4]; g.fillRect(rnd(0, 254), rnd(0, 254), 2, rnd(2, 5)); } }, 60);
+  const ground = mesh(new THREE.PlaneGeometry(400, 400), mat(0xffffff, { map: grass }), 0, 0.08, 0); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
 
   // highway in front of the hills, and a link road up to the end of the track
   const asphalt = mat(0x3b404a), paint = mat(0xf4f1e4), ZH = 9, XL = 8.6;
@@ -31,21 +33,33 @@ export function buildCountry(scene, wx) {
   const bulbMat = mat(0xfff3c4, { emissive: 0xffcc55, emissiveIntensity: 0.2 });
   many(new THREE.SphereGeometry(0.14, 8, 6), bulbMat, bulbs);
 
-  // town: houses beside the link road and behind the hills
-  const walls = [], roofs = [], windows = [], W = ['#f3e3c3', '#e9a178', '#cfe0ee', '#f6f1e7', '#d9c2e0'], R = ['#b4432f', '#3f5b7a', '#8a5a3b'];
+  // town: textured houses with windows, doors, tiled gable roofs and chimneys
+  const facade = (wall, night) => canvasTex(128, 128, g => {
+    g.fillStyle = night ? '#000' : wall; g.fillRect(0, 0, 128, 128);
+    if (!night) for (let i = 0; i < 500; i++) { g.fillStyle = 'rgba(90,60,40,.07)'; g.fillRect(rnd(0, 126), rnd(0, 126), 3, 2); }
+    for (const y of [16, 66]) for (const x of [14, 52, 90]) {
+      if (y === 66 && x === 52) { if (!night) { g.fillStyle = '#6b4128'; g.fillRect(52, 74, 24, 54); } continue; }
+      if (!night) { g.fillStyle = '#f7f3ea'; g.fillRect(x - 3, y - 3, 30, 36); g.fillStyle = '#8a6a50'; g.fillRect(x - 5, y + 32, 34, 4); }
+      g.fillStyle = night ? '#ffc766' : '#3d5874'; g.fillRect(x, y, 24, 30);
+      g.fillStyle = night ? '#000' : '#f7f3ea'; g.fillRect(x + 11, y, 2, 30); g.fillRect(x, y + 14, 24, 2);
+    }
+  });
+  const tiles = canvasTex(64, 64, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#b9b2ac'; for (let y = 0; y < 64; y += 8) { g.fillRect(0, y, 64, 2); for (let x = (y % 16) / 2; x < 64; x += 8) g.fillRect(x, y, 1, 8); } });
+  const gable = new THREE.Shape(); gable.moveTo(-0.58, 0); gable.lineTo(0.58, 0); gable.lineTo(0, 0.55); gable.closePath();
+  const roofGeo = new THREE.ExtrudeGeometry(gable, { depth: 1.14, bevelEnabled: false }); roofGeo.translate(0, 0, -0.57);
+  const night = facade('#000', true), styles = ['#e8d9b8', '#c9775a', '#dfe3e6', '#d8b27a'].map(c => mat(0xffffff, { map: facade(c), emissiveMap: night, emissive: 0xffffff, emissiveIntensity: 0, flatShading: false }));
+  const lots = [[], [], [], []], roofs = [], chimneys = [];
   const house = (x, z) => {
-    const w = rnd(1, 1.7), h = rnd(0.8, 1.9), d = rnd(1, 1.5);
-    walls.push([x, h / 2, z, w, h, d, 0, W[walls.length % 5]]);
-    roofs.push([x, h + 0.35, z, w * 0.76, 0.7, d * 0.76, 0, R[roofs.length % 3]]);
-    for (let y = 0.45; y < h - 0.1; y += 0.6) for (const dx of [-w / 4, w / 4]) windows.push([x + dx, y, z + d / 2 + 0.01]);
+    const w = rnd(1.3, 1.9), h = rnd(1.1, 1.8), d = rnd(1.1, 1.5);
+    lots[Math.floor(rnd(0, 3.99))].push([x, h / 2 + 0.08, z, w, h, d]);
+    roofs.push([x, h + 0.08, z, w, 1, d, 0, ['#a8452f', '#5a6472', '#7d4b34'][roofs.length % 3]]);
+    chimneys.push([x + w / 4, h + 0.55, z]);
   };
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) house(11 + i * 2.4 + rnd(-0.3, 0.3), -5 + j * 4 + rnd(-0.5, 0.5));
-  for (let i = 0; i < 14; i++) for (let j = 0; j < 2; j++) house(-15 + i * 2.5 + rnd(-0.4, 0.4), -10 - j * 3.4 + rnd(-0.5, 0.5));
-  many(box(1, 1, 1), mat(0xffffff), walls);
-  const roofGeo = new THREE.ConeGeometry(1, 1, 4); roofGeo.rotateY(Math.PI / 4);
-  many(roofGeo, mat(0xffffff), roofs);
-  const winMat = mat(0x35507a, { emissive: 0xffc25a, emissiveIntensity: 0 });
-  many(box(0.24, 0.3, 0.02), winMat, windows);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) house(11.2 + i * 2.8 + rnd(-0.3, 0.3), -5 + j * 4 + rnd(-0.5, 0.5));
+  for (let i = 0; i < 11; i++) for (let j = 0; j < 2; j++) house(-14 + i * 2.8 + rnd(-0.4, 0.4), -10.5 - j * 3.6 + rnd(-0.5, 0.5));
+  lots.forEach((l, i) => many(box(1, 1, 1), styles[i], l));
+  many(roofGeo, mat(0xffffff, { map: tiles }), roofs);
+  many(box(0.18, 0.5, 0.18), mat(0x8c5a48), chimneys);
 
   // countryside trees and a lake
   const pines = [];
@@ -57,15 +71,26 @@ export function buildCountry(scene, wx) {
   many(new THREE.ConeGeometry(1, 2, 6), mat(0x2f7d2c), pines);
   mesh(new THREE.CircleGeometry(5.5, 28), mat(0x3f9bd8, { roughness: 0.25, flatShading: false }), -22, 0.1, 2).rotation.x = -Math.PI / 2;
 
-  // mountain ring on the horizon
-  const peaks = [], caps = [];
-  for (let i = 0; i < 26; i++) {
-    const a = i / 26 * Math.PI * 2, r = rnd(62, 74), h = rnd(9, 19), w = rnd(9, 15), x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (z > 20) continue;                               // keep the camera side open
-    peaks.push([x, h / 2, z, w, h, w]); caps.push([x, h * 0.86, z, w * 0.29, h * 0.29, w * 0.29]);
+  // mountain range: one continuous ridged mesh with forest, rock and snow by height
+  const NA = 220, NR = 18, mp = [], mc = [], mi = [], tint = new THREE.Color();
+  const noise = (a, r) => Math.abs(Math.sin(a * 7 + r * 3)) * 0.45 + Math.abs(Math.sin(a * 17 - r * 9)) * 0.3 + Math.abs(Math.sin(a * 37 + r * 19)) * 0.15 + Math.abs(Math.sin(a * 83 - r * 41)) * 0.07;
+  for (let j = 0; j <= NR; j++) for (let i = 0; i <= NA; i++) {
+    const a = i / NA * Math.PI * 2, t = j / NR, r = 46 + t * 48, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const open = Math.max(0, Math.min(1, (22 - z) / 30));                  // keep the camera side flat
+    const h = Math.pow(Math.sin(t * Math.PI), 1.6) * (3 + 15 * noise(a, t)) * open;
+    mp.push(x, h, z);
+    const k = h + Math.sin(a * 61 + t * 47) * 0.9;
+    tint.set(k > 11.5 ? '#f3f6fa' : k > 7 ? '#7d7f86' : k > 4 ? '#6f7360' : k > 1.2 ? '#3f6b38' : '#649638'); mc.push(tint.r, tint.g, tint.b);
+    if (i < NA && j < NR) { const p = j * (NA + 1) + i, q = p + NA + 1; mi.push(p, p + 1, q, p + 1, q + 1, q); }
   }
-  const cone = new THREE.ConeGeometry(1, 1, 7);
-  many(cone, mat(0x6f8899), peaks); many(cone, mat(0xf4f8fc), caps);
+  const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); mg.setAttribute('color', new THREE.Float32BufferAttribute(mc, 3)); mg.setIndex(mi); mg.computeVertexNormals();
+  mesh(mg, mat(0xffffff, { vertexColors: true, side: THREE.DoubleSide }), 0, 0, 0);
+
+  // broadleaf trees along the highway
+  const crowns = [], stems = [];
+  for (let x = -38; x <= 38; x += 3.1) { if (Math.abs(x - 8.6) < 2) continue; const s = rnd(0.55, 0.85), z = 12.4 + rnd(-0.4, 0.8); stems.push([x, 0.6, z]); crowns.push([x, 1.35 + s / 2, z, s, s * 1.1, s, rnd(0, 6), ['#4f8a2e', '#6a9a30', '#3f7a2c'][crowns.length % 3]]); }
+  many(new THREE.CylinderGeometry(0.09, 0.13, 1.1, 6), mat(0x6b4a2f), stems);
+  many(new THREE.IcosahedronGeometry(1, 1), mat(0xffffff), crowns);
 
   // windmills
   const white = mat(0xf2f4f8), rotors = [];
@@ -91,6 +116,6 @@ export function buildCountry(scene, wx) {
       for (const t of traffic) { const p = t.car.position; p.x += t.v * dt; if (p.x > 45) p.x = -45; else if (p.x < -45) p.x = 45; }
       rotors.forEach(r => r.rotation.z -= dt * 1.1);
     },
-    setEvening(on) { bulbMat.emissiveIntensity = on ? 2.4 : 0.2; winMat.emissiveIntensity = on ? 1.6 : 0; head.emissiveIntensity = on ? 2 : 0.6; }
+    setEvening(on) { bulbMat.emissiveIntensity = on ? 2.4 : 0.2; styles.forEach(m => m.emissiveIntensity = on ? 1.3 : 0); head.emissiveIntensity = on ? 2 : 0.6; }
   };
 }

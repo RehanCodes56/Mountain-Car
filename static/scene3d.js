@@ -53,9 +53,9 @@ export class World {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.setClearColor(0x000000, 0);
-    this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0xb9d6ee, 60, 135);
-    this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 220); this.homePos = new THREE.Vector3(11, 18.5, 29); this.camera.position.copy(this.homePos);
-    this.lookAt = new THREE.Vector3(-3.2, 0.2, 0);
+    this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0xb9d6ee, 55, 150);
+    this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 220); this.homePos = new THREE.Vector3(8, 12, 30); this.camera.position.copy(this.homePos);
+    this.lookAt = new THREE.Vector3(-2.6, 2.6, 0);
     const c = this.controls = new OrbitControls(this.camera, canvas);
     c.target.copy(this.lookAt); c.enableDamping = true; c.dampingFactor = 0.07; c.enablePan = false; c.minDistance = 9; c.maxDistance = 50;
     c.maxPolarAngle = Math.PI * 0.47; c.minPolarAngle = 0.2;
@@ -80,7 +80,7 @@ export class World {
       const X = (a.x + b.x + c.x) / 3, Z = (a.z + b.z + c.z) / 3, H = (a.y + b.y + c.y) / 3, r = rand();
       let k; const shoulder = Math.abs(Z) < 1.5 && X > wx(-1.2) - 0.6 && X < wx(0.6) + 1.2;
       if (shoulder) k = col(r < 0.5 ? '#b3a778' : '#a69a6c');
-      else if (X < -6.4 && H > 1.7) k = H > 3.3 ? col('#c5683c') : col(r < 0.5 ? '#da854c' : '#d07842');
+      else if (X < -6.4 && H > 1.7) k = H > 3.3 ? col('#8d8478') : col(r < 0.5 ? '#9a8b76' : '#8f806c');
       else if (H > 3.15 && X > 0) k = n.y > 0.62 ? col('#f5f8fc') : col('#c9ced6');
       else if (H > 2.0 && X > -1) k = col(r < 0.5 ? '#9ba2ac' : '#adb3bc');
       else k = n.y < 0.8 ? col(r < 0.5 ? '#3f8c26' : '#46962b') : col(r < 0.33 ? '#5cab2d' : r < 0.66 ? '#68b536' : '#52a22b');
@@ -207,16 +207,11 @@ export class World {
     this.confetti = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.2, vertexColors: true, transparent: true, depthWrite: false })); this.confetti.frustumCulled = false; this.confetti.visible = false; this.scene.add(this.confetti);
   }
   buildClouds() {
-    this.clouds = []; const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.35 }), rand = rng(3);
-    for (const [x, y, z, s] of [[-14, 12, -12, 1.2], [3, 14, -20, 1.5], [15, 11, -6, 1.0], [-7, 16, -26, 1.7], [22, 14, -18, 1.3], [-24, 13, -4, 1.1], [8, 17, 4, 0.9]]) {
-      const c = new THREE.Group(); for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry((1.1 + rand() * 0.9) * s, 1), mat); b.position.set((k - 2) * 1.5 * s, rand() * 0.6 * s, (rand() - 0.5) * s); b.scale.y = 0.65; c.add(b); }
-      c.position.set(x, y, z); this.scene.add(c); this.clouds.push(c); }
-  }
-  setEvening(on) {
-    this.country.setEvening(on); this.scene.fog.color.set(on ? 0xd99a86 : 0xb9d6ee);
-    this.sun.color.set(on ? 0xff9a55 : 0xfff0d6); this.sun.intensity = on ? 1.7 : 2.6;
-    this.scene.children.forEach(o => { if (o.isHemisphereLight) o.intensity = on ? 0.55 : 1; });
-    this.renderer.shadowMap.needsUpdate = true; document.body.classList.toggle('evening', on);
+    this.clouds = []; const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'), rand = rng(3);
+    for (let i = 0; i < 28; i++) { const x = 50 + rand() * 156, y = 50 + rand() * 30, r = 18 + rand() * 30, f = g.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, 'rgba(255,255,255,.55)'); f.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = f; g.fillRect(0, 0, 256, 128); }
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    for (const [x, y, z, s] of [[-50, 24, -70, 30], [5, 28, -80, 38], [48, 22, -60, 26], [-20, 31, -90, 34], [72, 26, -30, 28]]) {
+      const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false })); m.position.set(x, y, z); m.scale.set(s, s / 2, 1); this.scene.add(m); this.clouds.push(m); }
   }
   resize() {
     const p = this.canvas.parentElement || this.canvas, w = p.clientWidth, h = p.clientHeight; if (!w || !h) return;
@@ -251,7 +246,7 @@ export class World {
   render(dt) {
     this.t += dt; const t = this.t; this.country.update(dt);
     if (Math.abs(this.offx - this.offxTarget) > 0.0005) { this.offx += (this.offxTarget - this.offx) * Math.min(1, dt * 5); this.applyOffset(); }
-    this.clouds.forEach((c, i) => { c.position.x += dt * (0.25 + i * 0.04); if (c.position.x > 34) c.position.x = -34; });
+    this.clouds.forEach((c, i) => { c.position.x += dt * (0.25 + i * 0.04); if (c.position.x > 90) c.position.x = -90; });
     const pa = this.cloth.geometry.attributes.position, b = this.clothBase;
     for (let i = 0; i < pa.count; i++) { const x = b[i * 3], y = b[i * 3 + 1]; pa.setZ(i, Math.sin(x * 3.2 - t * 5 + y) * 0.11 * (x + 0.7) / 1.4); } pa.needsUpdate = true;
     const pos = this.trailGeo.attributes.position.array, cl = this.trailGeo.attributes.color.array, h = this.hist, n = h.length;
