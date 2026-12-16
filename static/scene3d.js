@@ -219,9 +219,10 @@ export class World {
   }
   resize() {
     const p = this.canvas.parentElement || this.canvas, w = p.clientWidth, h = p.clientHeight; if (!w || !h) return;
-    this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.w = w; this.h = h; this.applyOffset();
+    this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.zoom = Math.min(1, w / h / 1.5);   // zoom out on tall screens so the whole track fits
+    this.narrow = window.matchMedia('(max-width:1180px), (max-height:560px)').matches; this.w = w; this.h = h; this.applyOffset();
   }
-  applyOffset() { if (!this.w) return; this.camera.setViewOffset(this.w, this.h, -this.w * this.offx, -this.h * 0.04, this.w, this.h); this.camera.updateProjectionMatrix(); }
+  applyOffset() { if (!this.w) return; this.camera.setViewOffset(this.w, this.h, this.narrow ? 0 : -this.w * this.offx, -this.h * 0.04, this.w, this.h); this.camera.updateProjectionMatrix(); }
   setCentered(on) { this.offxTarget = on ? 0 : 0.1; }
   /* graphics quality: 2 = high, 1 = medium, 0 = low (no shadows, fewer pixels). The page lowers it by itself on slow computers. */
   setQuality(q) {
@@ -274,7 +275,7 @@ export class Surface {
   constructor(canvas) {
     this.canvas = canvas; const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); r.setClearColor(0x000000, 0);
-    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100); this.camera.position.set(10.5, 8.5, 11.5); this.camera.lookAt(0, 1.4, 0);
+    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100); this.camera.position.set(12.8, 10.4, 14); this.camera.lookAt(0, 1.4, 0);
     this.n = 36; const n = this.n, geo = this.geo = new THREE.PlaneGeometry(10, 10, n - 1, n - 1); geo.rotateX(-Math.PI / 2);
     geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * n * 3), 3));
     this.mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.92 }));

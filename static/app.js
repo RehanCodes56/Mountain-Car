@@ -19,7 +19,7 @@ try { world = new World($('#world')); surface = new Surface($('#surf')); }
 catch (e) { $('#nogl').hidden = false; console.error(e); }
 if (world) { world.setColor(COLORS[S.watch]);
   world.onQuality = q => { if (surface) surface.interval = [0.1, 0.05, 0.033][q]; };
-  if (S.gfx === 'low') world.setQuality(0); else if (S.gfx === 'high') world.setQuality(2); }
+  world.setQuality(2); }
 
 /* ---------- replay of the agent's greedy trips ---------- */
 let R = null, ri = 0, frac = 0, hold = 0, loading = false, sim = { p: -0.5, v: 0, act: 1 };
@@ -59,15 +59,10 @@ function renderResult() { const el = $('#result'), st = S.state, s = st && [st.n
 
 let last = performance.now();
 let frames = 0, bootTrain = false, qSum = 0, qN = 0;
-function adaptQuality(dt) {                       // slow computer? lower the graphics a step (never raises it again, so it cannot flicker)
-  if (!world || S.gfx !== 'auto' || frames < 40 || dt > 0.2 || document.hidden) return;
-  qSum += dt; qN++; if (qN < 45) return; const avg = qSum / qN; qSum = qN = 0;
-  if (avg > 1 / 32 && world.quality > 0) world.setQuality(world.quality - 1);
-}
 function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.25); last = now;
   stepReplay(dt, now); world && world.render(dt); surface && surface.render(dt); requestAnimationFrame(loop);
-  adaptQuality(dt); frames++; if (frames === 4) $('#boot').classList.add('gone');                 // the 3D world is on screen
+ frames++; if (frames === 4) $('#boot').classList.add('gone');                 // the 3D world is on screen
   if (bootTrain && frames >= 8) { bootTrain = false; train(); }                // start training only after the scene is smooth
 }
 
@@ -142,33 +137,9 @@ $('#hideBtn').addEventListener('click', toggleHide);
 $('#setBtn').addEventListener('click', () => $('#settings').classList.toggle('closed'));
 window.addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey) toggleHide(); });
 $('#fsBtn').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); });
-seg('#todSeg', v => world && world.setEvening(v === 'evening'));
 seg('#spSeg', v => S.speed = +v);
 seg('#camSeg', v => world && world.setFollow(v === 'follow'));
-/* ---------- compare learning rates (Python trains every λ × α pair) ---------- */
-let swTimer;
-async function openSweep() {
-  $('#sweepModal').hidden = false; clearInterval(swTimer);
-  $('#sweepBody').innerHTML = '<div class="sw-load">Testing 5 learning rates for each of the 5 λ values…<div class="pbar"><div id="swbar"></div></div></div>';
-  await api('/api/sweep', {});
-  swTimer = setInterval(async () => { try { const sw = await api('/api/sweep'); const bar = $('#swbar'); if (bar) bar.style.width = sw.progress * 100 + '%';
-    if (sw.status === 'done') { clearInterval(swTimer); renderSweep(sw); } } catch (e) {} }, 500);
-}
-function renderSweep(sw) {
-  const flat = sw.grid.flat(), lo = Math.min(...flat), hi = Math.max(...flat);
-  const bg = v => { const t = (Math.log(v) - Math.log(lo)) / ((Math.log(hi) - Math.log(lo)) || 1); return `hsl(${142 - 132 * t} 62% ${86 - 5 * t}%)`; };
-  const head = `<tr><th class="rl">λ  \\  α</th>${sw.alphas.map(a => `<th>${a}</th>`).join('')}</tr>`;
-  const rows = sw.grid.map((r, i) => `<tr><th class="rl">λ = ${sw.lambdas[i]}</th>${r.map((v, k) => `<td class="${sw.lambdas[i] === sw.best.lam && sw.alphas[k] === sw.best.alpha ? 'best' : ''}" style="background:${bg(v)}">${v > sw.episodes ? '&gt;' + sw.episodes : v}</td>`).join('')}</tr>`).join('');
-  $('#sweepBody').innerHTML = `<table class="swt">${head}${rows}</table>
-    <div class="sw-best"><span>Best: <b>α = ${sw.best.alpha}</b> with <b>λ = ${sw.best.lam}</b> (below 200 steps after ${sw.best.episodes} episodes)</span><button class="btn dark" id="useBest" style="margin-left:0">Train with α = ${sw.best.alpha}</button></div>
-    <p class="sw-note">Each number is the episodes needed to get below 200 steps per trip (average of ${sw.runs} runs, same start positions). Lower means faster learning. Green is best.</p>`;
-  $('#useBest').addEventListener('click', () => { $('#sweepModal').hidden = true; S.alpha = sw.best.alpha;
-    document.querySelectorAll('#alSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === S.alpha && b.dataset.v !== 'auto')); train(); });
-}
-$('#sweepBtn').addEventListener('click', () => { if (S.state && ['training', 'tuning'].includes(S.state.status)) { $('#alHint').textContent = 'Wait until training finishes, then compare.'; return; } openSweep(); });
-$('#sweepClose').addEventListener('click', () => { $('#sweepModal').hidden = true; clearInterval(swTimer); });
 seg('#loopSeg', v => { S.loop = v === 'loop'; if (S.loop && S.state && S.state.status === 'done') nextRollout(); });
-seg('#gfxSeg', v => { S.gfx = v; if (world && v !== 'auto') world.setQuality(v === 'low' ? 0 : 2); qSum = qN = 0; });
 seg('#alSeg', v => { S.alpha = v === 'auto' ? 'auto' : +v; train(); });
 window.addEventListener('resize', drawChart);
 setInterval(() => { if (S.state && S.state.status === 'training') refreshSurface(); }, 1800);

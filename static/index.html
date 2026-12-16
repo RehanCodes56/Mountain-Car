@@ -24,11 +24,8 @@
       <div class="row"><button class="btn" id="playBtn">Pause</button><button class="btn" id="replayBtn">Replay</button><button class="btn dark" id="trainBtn">Train again</button></div>
       <div class="row"><span class="lbl">Speed</span><div class="seg" id="spSeg"><button data-v="0.5">0.5×</button><button data-v="1" class="on">1×</button><button data-v="2">2×</button></div></div>
       <div class="row"><span class="lbl">After training</span><div class="seg" id="loopSeg"><button data-v="stop" class="on">Play once</button><button data-v="loop">Loop</button></div></div>
-      <div class="row"><span class="lbl">Graphics</span><div class="seg" id="gfxSeg"><button data-v="auto" class="on">Auto</button><button data-v="high">High</button><button data-v="low">Smooth (low)</button></div></div>
-      <div class="row"><span class="lbl">Time of day</span><div class="seg" id="todSeg"><button data-v="day" class="on">Day</button><button data-v="evening">Evening</button></div></div>
       <div class="row"><span class="lbl">Camera</span><div class="seg" id="camSeg"><button data-v="orbit" class="on">Orbit</button><button data-v="follow">Follow car</button></div></div>
       <div class="row"><span class="lbl">Learning rate α</span><div class="seg" id="alSeg"><button data-v="auto">Auto</button><button data-v="0.1">0.1</button><button data-v="0.25">0.25</button><button data-v="0.5" class="on">0.5</button><button data-v="0.75">0.75</button><button data-v="1">1.0</button><button data-v="0">0</button></div></div>
-      <div class="row"><button class="btn" id="sweepBtn">Compare learning rates</button></div>
       <div class="hint" id="alHint">The learning rate α is set by us and stays the same in every episode. Default 0.5. Auto compares 0.1, 0.25, 0.5, 0.75 and 1.0 under the same conditions and uses the best.</div>
       <div class="scores" id="alScores"></div>
       <div class="hint">Drag to rotate the 3D view, scroll to zoom.</div>
@@ -53,7 +50,6 @@
     <div class="glass stat"><span>Last Reward</span><b id="sRew">0</b></div>
   </div>
 </div>
-<div class="modal" id="sweepModal" hidden><div class="glass box"><div class="mh"><b>Which learning rate is best?</b><button class="chev" id="sweepClose" aria-label="Close">✕</button></div><div id="sweepBody"></div></div></div>
 <div class="nogl" id="nogl" hidden>3D needs WebGL. Please open the page in Chrome or Edge.</div>
 <script type="module" src="/static/app.js"></script>
 </body>
