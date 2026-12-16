@@ -69,14 +69,14 @@ def q_values(w, active):
 
 
 # ----------------------------- 3. SARSA(lambda) -----------------------------
-def run_episode(w, e, lam, alpha):
+def run_episode(w, e, lam, alpha, rng=np.random):
     """One training episode (gamma = 1, greedy actions). Returns steps to the flag."""
     if alpha == 0:
         # Weights start at 0 and never change, so the greedy car always pushes left and
         # never reaches the flag. Skip the 1000 pointless steps.
         return MAX_STEPS
     e[:] = 0.0
-    pos, vel = -0.6 + 0.2 * np.random.rand(), 0.0
+    pos, vel = -0.6 + 0.2 * rng.random_sample(), 0.0
     active = tiles(pos, vel)
     a = int(q_values(w, active).argmax())
     for n in range(1, MAX_STEPS + 1):
@@ -163,12 +163,12 @@ class Lab:
         e, scores, total, done = np.zeros(N_WEIGHTS), {}, len(ALPHA_GRID) * 3, 0
         for a in ALPHA_GRID:
             steps = []
-            for _ in range(3):
+            for r in range(3):
                 w = np.zeros(N_WEIGHTS)
-                for _ in range(50):
+                for k in range(50):
                     if gen != self.generation:
                         return None
-                    steps.append(run_episode(w, e, 0.9, a / N_TILINGS))
+                    steps.append(run_episode(w, e, 0.9, a / N_TILINGS, np.random.RandomState(1000 * r + k)))
                 done += 1
                 self.tune_k = done / total
             scores[a] = float(np.mean(steps))             # average steps: lower = learns faster
@@ -188,10 +188,10 @@ class Lab:
         for k in range(EPISODES):
             for lam in LAMBDAS:
                 for r in range(RUNS):
-                    np.random.seed(1000 * r + k)          # same start positions for every lambda: a fair comparison
                     if gen != self.generation:
                         return
-                    self.sums[lam][k] += run_episode(self.W[lam][r], e, lam, self.alpha / N_TILINGS)
+                    self.sums[lam][k] += run_episode(self.W[lam][r], e, lam, self.alpha / N_TILINGS,
+                                                     np.random.RandomState(1000 * r + k))     # same starts for every lambda and alpha
             self.k = k + 1
         if gen == self.generation:
             self.status = "done"
@@ -232,7 +232,7 @@ SWEEP_ALPHAS = [0.1, 0.25, 0.5, 0.75, 1.0]
 
 class Sweep:
     """Compare learning rates: train every (lambda, alpha) pair a few times and average the steps."""
-    RUNS, EPS = 3, 80
+    RUNS, EPS = 3, 100
 
     def __init__(self):
         self.status, self.progress, self.grid, self.best = "idle", 0.0, None, None
@@ -249,16 +249,18 @@ class Sweep:
         for lam in LAMBDAS:
             row = []
             for a in SWEEP_ALPHAS:
-                steps = []
-                for _ in range(self.RUNS):
+                curve = np.zeros(self.EPS)
+                for r in range(self.RUNS):
                     w = np.zeros(N_WEIGHTS)
-                    steps += [run_episode(w, e, lam, a / N_TILINGS) for _ in range(self.EPS)]
+                    for k in range(self.EPS):
+                        curve[k] += run_episode(w, e, lam, a / N_TILINGS, np.random.RandomState(1000 * r + k)) / self.RUNS
                     done += 1
                     self.progress = done / total
-                row.append(round(float(np.mean(steps)), 1))      # average steps per trip: lower = learns faster
+                # episodes needed to get below 200 steps (EPS + 1 = not reached)
+                row.append(next((i + 1 for i, v in enumerate(smooth(curve)) if v <= 200), self.EPS + 1))
             grid.append(row)
         v, li, ai = min((v, li, ai) for li, r in enumerate(grid) for ai, v in enumerate(r))
-        self.grid, self.best = grid, dict(lam=LAMBDAS[li], alpha=SWEEP_ALPHAS[ai], steps=v)
+        self.grid, self.best = grid, dict(lam=LAMBDAS[li], alpha=SWEEP_ALPHAS[ai], episodes=v)
         self.status = "done"
 
     def snapshot(self):

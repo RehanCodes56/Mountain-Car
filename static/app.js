@@ -33,7 +33,7 @@ async function nextRollout() {
 let lastKey = '';
 function setCards(reward) {
   const key = [sim.p.toFixed(3), sim.v.toFixed(4), sim.act, S.watch, reward].join('|'); if (key === lastKey) return; lastKey = key;
-  $('#sLam').textContent = S.watch; $('#sAct').textContent = ACT[sim.act]; $('#sRew').textContent = reward; updateMini();
+  $('#sLam').textContent = S.watch; $('#sAl').textContent = S.state ? S.state.alpha : S.alpha; $('#sAct').textContent = ACT[sim.act]; $('#sRew').textContent = reward; updateMini();
 }
 function stepReplay(dt, now) {
   if (!R) {
@@ -78,7 +78,7 @@ function drawChart() {
   const W = r.width, H = r.height, pad = { l: 34, r: 8, t: 6, b: 20 }, g = cx, st = S.state, N = st ? st.episodes : 200;
   const X = i => pad.l + i / (N - 1) * (W - pad.l - pad.r), Y = v => pad.t + (1 - (Math.log(Math.max(60, v)) - Math.log(60)) / (Math.log(1000) - Math.log(60))) * (H - pad.t - pad.b);
   g.font = '10.5px Inter,system-ui,sans-serif'; g.lineWidth = 1;
-  for (const v of [100, 250, 500, 1000]) { g.strokeStyle = 'rgba(28,35,51,.09)'; g.beginPath(); g.moveTo(pad.l, Y(v)); g.lineTo(W - pad.r, Y(v)); g.stroke(); g.fillStyle = '#6b768d'; g.textAlign = 'right'; g.fillText(v, pad.l - 6, Y(v) + 3.5); }
+  for (const v of [100, 250, 500, 1000]) { g.strokeStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.moveTo(pad.l, Y(v)); g.lineTo(W - pad.r, Y(v)); g.stroke(); g.fillStyle = '#aab6d3'; g.textAlign = 'right'; g.fillText(v, pad.l - 6, Y(v) + 3.5); }
   g.textAlign = 'center'; [0, 50, 100, 150, 200].forEach(e => g.fillText(e, X(Math.max(0, e - 1)), H - 5));
   if (!st) return;
   const order = [...st.agents].sort((a, b) => (a.lam === S.watch) - (b.lam === S.watch));
@@ -141,6 +141,7 @@ const toggleHide = () => { document.body.classList.toggle('hide'); world && worl
 $('#hideBtn').addEventListener('click', toggleHide);
 $('#setBtn').addEventListener('click', () => $('#settings').classList.toggle('closed'));
 window.addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey) toggleHide(); });
+$('#fsBtn').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); });
 seg('#todSeg', v => world && world.setEvening(v === 'evening'));
 seg('#spSeg', v => S.speed = +v);
 seg('#camSeg', v => world && world.setFollow(v === 'follow'));
@@ -157,10 +158,10 @@ function renderSweep(sw) {
   const flat = sw.grid.flat(), lo = Math.min(...flat), hi = Math.max(...flat);
   const bg = v => { const t = (Math.log(v) - Math.log(lo)) / ((Math.log(hi) - Math.log(lo)) || 1); return `hsl(${142 - 132 * t} 62% ${86 - 5 * t}%)`; };
   const head = `<tr><th class="rl">λ  \\  α</th>${sw.alphas.map(a => `<th>${a}</th>`).join('')}</tr>`;
-  const rows = sw.grid.map((r, i) => `<tr><th class="rl">λ = ${sw.lambdas[i]}</th>${r.map((v, k) => `<td class="${sw.lambdas[i] === sw.best.lam && sw.alphas[k] === sw.best.alpha ? 'best' : ''}" style="background:${bg(v)}">${Math.round(v)}</td>`).join('')}</tr>`).join('');
+  const rows = sw.grid.map((r, i) => `<tr><th class="rl">λ = ${sw.lambdas[i]}</th>${r.map((v, k) => `<td class="${sw.lambdas[i] === sw.best.lam && sw.alphas[k] === sw.best.alpha ? 'best' : ''}" style="background:${bg(v)}">${v > sw.episodes ? '&gt;' + sw.episodes : v}</td>`).join('')}</tr>`).join('');
   $('#sweepBody').innerHTML = `<table class="swt">${head}${rows}</table>
-    <div class="sw-best"><span>Best: <b>α = ${sw.best.alpha}</b> with <b>λ = ${sw.best.lam}</b> (${Math.round(sw.best.steps)} steps per trip)</span><button class="btn dark" id="useBest" style="margin-left:0">Train with α = ${sw.best.alpha}</button></div>
-    <p class="sw-note">Each number is the average steps per trip over the first ${sw.episodes} episodes, averaged over ${sw.runs} runs. Lower means the agent learns faster. Green is best.</p>`;
+    <div class="sw-best"><span>Best: <b>α = ${sw.best.alpha}</b> with <b>λ = ${sw.best.lam}</b> (below 200 steps after ${sw.best.episodes} episodes)</span><button class="btn dark" id="useBest" style="margin-left:0">Train with α = ${sw.best.alpha}</button></div>
+    <p class="sw-note">Each number is the episodes needed to get below 200 steps per trip (average of ${sw.runs} runs, same start positions). Lower means faster learning. Green is best.</p>`;
   $('#useBest').addEventListener('click', () => { $('#sweepModal').hidden = true; S.alpha = sw.best.alpha;
     document.querySelectorAll('#alSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === S.alpha && b.dataset.v !== 'auto')); train(); });
 }

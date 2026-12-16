@@ -106,3 +106,19 @@ body.evening{background:linear-gradient(180deg,#3d4a7a 0%,#a8789a 40%,#f2a477 75
 /* no live blur over the 3D view: it was a major cause of stutter */
 *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .glass,.fab{background:rgba(250,252,255,.9);box-shadow:0 6px 20px rgba(20,35,60,.18)}
+
+/* ---- dark dashboard theme ---- */
+:root{--ink:#eef3ff;--mut:#aab6d3;--line:rgba(140,170,255,.22)}
+.glass,.fab,.box{background:rgba(14,22,42,.84);border:1px solid var(--line);box-shadow:0 10px 30px rgba(5,10,25,.35);color:var(--ink)}
+.glass{border-radius:14px}.fab:hover{background:#233357}.fs{left:50%;margin-left:58px;font-size:22px}
+.btn,.seg,.lg,.chev,.lg.on{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);color:var(--ink)}
+.btn:hover,.chev:hover{background:rgba(255,255,255,.18)}
+.seg button.on,.btn.dark{background:#4f8cf5;border-color:#4f8cf5;color:#fff}
+.lg.on{border-color:var(--c)}.pbar,.sr div{background:rgba(255,255,255,.14)}
+.cmpt td{border-color:rgba(255,255,255,.1)}.cmpt tbody tr:hover td,.cmpt tr.sel td{background:rgba(79,140,245,.25)}
+.stat span,.ax{color:var(--mut)}.swt td{color:#15203a}.swt td.best{outline-color:#fff}
+.title{font-size:18px;padding:13px 18px}
+.left{width:min(360px,32vw)}.rightcol{width:min(310px,26vw)}.chart{width:min(440px,36vw);height:min(230px,30vh)}
+.stats{grid-template-columns:repeat(4,minmax(92px,112px))}.stat{min-height:74px;padding:11px 13px}.stat span{font-size:11.5px}.stat b{font-size:19px;margin-top:7px}
+@media(max-width:1180px){.stats{grid-template-columns:repeat(4,minmax(70px,1fr));left:min(420px,38vw)}}
+@media(max-width:900px){.chart,.stats{width:100%}.left{width:calc(100% - 48px)}}
