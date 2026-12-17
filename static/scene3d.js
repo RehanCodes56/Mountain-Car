@@ -54,8 +54,8 @@ export class World {
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.setClearColor(0x000000, 0);
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0xb9d6ee, 55, 150);
-    this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 220); this.homePos = new THREE.Vector3(8, 12, 30); this.camera.position.copy(this.homePos);
-    this.lookAt = new THREE.Vector3(-2.6, 2.6, 0);
+    this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 220); this.homePos = new THREE.Vector3(9, 17, 40); this.camera.position.copy(this.homePos);
+    this.lookAt = new THREE.Vector3(-2.6, 6, -5);
     const c = this.controls = new OrbitControls(this.camera, canvas);
     c.target.copy(this.lookAt); c.enableDamping = true; c.dampingFactor = 0.07; c.enablePan = false; c.minDistance = 9; c.maxDistance = 50;
     c.maxPolarAngle = Math.PI * 0.47; c.minPolarAngle = 0.2;

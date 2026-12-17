@@ -1,5 +1,6 @@
 /* The world around the track: ground, highway with traffic, town, windmills, mountains, evening mode. */
 import * as THREE from 'three';
+import { buildMountain, PEAK } from '/static/mountain.js';
 
 export function buildCountry(scene, wx) {
   let seed = 5; const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2147483647) * (b - a); };
@@ -56,7 +57,6 @@ export function buildCountry(scene, wx) {
     chimneys.push([x + w / 4, h + 0.55, z]);
   };
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) house(11.2 + i * 2.8 + rnd(-0.3, 0.3), -5 + j * 4 + rnd(-0.5, 0.5));
-  for (let i = 0; i < 11; i++) for (let j = 0; j < 2; j++) house(-14 + i * 2.8 + rnd(-0.4, 0.4), -10.5 - j * 3.6 + rnd(-0.5, 0.5));
   lots.forEach((l, i) => many(box(1, 1, 1), styles[i], l));
   many(roofGeo, mat(0xffffff, { map: tiles }), roofs);
   many(box(0.18, 0.5, 0.18), mat(0x8c5a48), chimneys);
@@ -65,7 +65,7 @@ export function buildCountry(scene, wx) {
   const pines = [];
   while (pines.length < 220) {
     const x = rnd(-45, 45), z = rnd(-32, 26), s = rnd(0.5, 1.1);
-    if ((x > -15 && x < 23 && z > -15 && z < 11.5) || Math.abs(z - ZH) < 2.6 || (x + 22) ** 2 + (z - 2) ** 2 < 40) continue;
+    if ((x > -15 && x < 23 && z > -15 && z < 11.5) || Math.abs(z - ZH) < 2.6 || Math.hypot(x - PEAK.x, z - PEAK.z) < PEAK.R || (x + 22) ** 2 + (z - 2) ** 2 < 40) continue;
     pines.push([x, s, z, s * 0.7, s, s * 0.7]);
   }
   many(new THREE.ConeGeometry(1, 2, 6), mat(0x2f7d2c), pines);
@@ -92,6 +92,8 @@ export function buildCountry(scene, wx) {
   many(new THREE.CylinderGeometry(0.09, 0.13, 1.1, 6), mat(0x6b4a2f), stems);
   many(new THREE.IcosahedronGeometry(1, 1), mat(0xffffff), crowns);
 
+  const mountain = buildMountain(scene);
+
   // windmills
   const white = mat(0xf2f4f8), rotors = [];
   for (const [x, z] of [[-19, -9], [-23, -15], [22, -13]]) {
@@ -113,6 +115,7 @@ export function buildCountry(scene, wx) {
 
   return {
     update(dt) {
+      mountain.update(dt);
       for (const t of traffic) { const p = t.car.position; p.x += t.v * dt; if (p.x > 45) p.x = -45; else if (p.x < -45) p.x = 45; }
       rotors.forEach(r => r.rotation.z -= dt * 1.1);
     },
