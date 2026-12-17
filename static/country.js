@@ -1,6 +1,5 @@
 /* The world around the track: ground, highway with traffic, town, windmills, mountains, evening mode. */
 import * as THREE from 'three';
-import { buildMountain, PEAK } from '/static/mountain.js';
 
 export function buildCountry(scene, wx) {
   let seed = 5; const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2147483647) * (b - a); };
@@ -21,8 +20,11 @@ export function buildCountry(scene, wx) {
   // highway in front of the hills, and a link road up to the end of the track
   const asphalt = mat(0x3b404a), paint = mat(0xf4f1e4), ZH = 9, XL = 8.6;
   mesh(box(160, 0.06, 2.6), asphalt, 0, 0.11, ZH);
-  mesh(box(1.9, 0.06, ZH), asphalt, XL, 0.115, ZH / 2);
-  mesh(box(XL - 6.8, 0.3, 1.9), asphalt, (XL + 6.8) / 2, 0.15, 0);
+  // one smooth road from the end of the track down to the highway
+  const link = new THREE.CatmullRomCurve3([[7, 0.34, 0], [8.2, 0.24, 0.5], [8.8, 0.16, 2.5], [8.8, 0.15, 6], [9.6, 0.15, ZH]].map(p => new THREE.Vector3(...p)));
+  const strip = (w, up, m) => { const P = [], I = []; for (let i = 0; i <= 60; i++) { const p = link.getPointAt(i / 60), t = link.getTangentAt(i / 60); for (const e of [-w / 2, w / 2]) P.push(p.x - t.z * e, p.y + up, p.z + t.x * e); if (i < 60) { const q = i * 2; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); mesh(g, m, 0, 0, 0); };
+  asphalt.side = paint.side = THREE.DoubleSide; strip(1.9, 0, asphalt); strip(0.09, 0.02, paint);
   const marks = []; for (let x = -70; x <= 70; x += 2) marks.push([x, 0.15, ZH]);
   many(box(1, 0.02, 0.09), paint, marks);
   for (const z of [ZH - 1.15, ZH + 1.15]) mesh(box(160, 0.02, 0.08), paint, 0, 0.15, z);
@@ -65,11 +67,11 @@ export function buildCountry(scene, wx) {
   const pines = [];
   while (pines.length < 220) {
     const x = rnd(-45, 45), z = rnd(-32, 26), s = rnd(0.5, 1.1);
-    if ((x > -15 && x < 23 && z > -15 && z < 11.5) || Math.abs(z - ZH) < 2.6 || Math.hypot(x - PEAK.x, z - PEAK.z) < PEAK.R || (x + 22) ** 2 + (z - 2) ** 2 < 40) continue;
+    if ((x > -15 && x < 23 && z > -15 && z < 11.5) || Math.abs(z - ZH) < 2.6 || (x > -32 && x < 11 && z > -35 && z < 8) || (x + 40) ** 2 + (z - 2) ** 2 < 40) continue;
     pines.push([x, s, z, s * 0.7, s, s * 0.7]);
   }
   many(new THREE.ConeGeometry(1, 2, 6), mat(0x2f7d2c), pines);
-  mesh(new THREE.CircleGeometry(5.5, 28), mat(0x3f9bd8, { roughness: 0.25, flatShading: false }), -22, 0.1, 2).rotation.x = -Math.PI / 2;
+  mesh(new THREE.CircleGeometry(5.5, 28), mat(0x3f9bd8, { roughness: 0.25, flatShading: false }), -40, 0.1, 2).rotation.x = -Math.PI / 2;
 
   // mountain range: one continuous ridged mesh with forest, rock and snow by height
   const NA = 220, NR = 18, mp = [], mc = [], mi = [], tint = new THREE.Color();
@@ -92,33 +94,18 @@ export function buildCountry(scene, wx) {
   many(new THREE.CylinderGeometry(0.09, 0.13, 1.1, 6), mat(0x6b4a2f), stems);
   many(new THREE.IcosahedronGeometry(1, 1), mat(0xffffff), crowns);
 
-  const mountain = buildMountain(scene);
-
   // windmills
   const white = mat(0xf2f4f8), rotors = [];
-  for (const [x, z] of [[-19, -9], [-23, -15], [22, -13]]) {
+  for (const [x, z] of [[18, -10], [23, -17], [-36, -8]]) {
     mesh(new THREE.CylinderGeometry(0.1, 0.24, 5, 8), white, x, 2.5, z);
     const rotor = new THREE.Group(); rotor.position.set(x, 5, z + 0.3); scene.add(rotor); rotors.push(rotor);
     for (let k = 0; k < 3; k++) { const arm = new THREE.Group(); arm.rotation.z = k * Math.PI * 2 / 3; mesh(box(0.2, 2.2, 0.05), white, 0, 1.1, 0, arm); rotor.add(arm); }
   }
 
-  // traffic
-  const glass = mat(0x1a2436), tyre = mat(0x14171d), head = mat(0xfff7d6, { emissive: 0xffeaa0, emissiveIntensity: 0.6 }), traffic = [];
-  ['#2f6fe0', '#f0b429', '#38a169', '#f4f4f4', '#8b5cf6', '#ef7d2d'].forEach((c, i) => {
-    const car = new THREE.Group(), dir = i % 2 ? 1 : -1;
-    mesh(box(1.5, 0.36, 0.78), mat(c), 0, 0.42, 0, car); mesh(box(0.8, 0.32, 0.7), glass, -0.1, 0.74, 0, car);
-    for (const x of [-0.48, 0.48]) mesh(box(0.34, 0.34, 0.86), tyre, x, 0.3, 0, car);
-    mesh(box(0.05, 0.1, 0.6), head, 0.77, 0.45, 0, car);
-    car.rotation.y = dir > 0 ? 0 : Math.PI; car.position.set(-40 + i * 14, 0, ZH - dir * -0.6); scene.add(car);
-    traffic.push({ car, v: dir * (2 + (i % 3) * 0.5) });
-  });
-
   return {
     update(dt) {
-      mountain.update(dt);
-      for (const t of traffic) { const p = t.car.position; p.x += t.v * dt; if (p.x > 45) p.x = -45; else if (p.x < -45) p.x = 45; }
       rotors.forEach(r => r.rotation.z -= dt * 1.1);
     },
-    setEvening(on) { bulbMat.emissiveIntensity = on ? 2.4 : 0.2; styles.forEach(m => m.emissiveIntensity = on ? 1.3 : 0); head.emissiveIntensity = on ? 2 : 0.6; }
+    setEvening(on) { bulbMat.emissiveIntensity = on ? 2.4 : 0.2; styles.forEach(m => m.emissiveIntensity = on ? 1.3 : 0); }
   };
 }

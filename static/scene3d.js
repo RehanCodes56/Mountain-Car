@@ -38,12 +38,26 @@ function crest(X) {
   const u = X - wx(0.6); return wy(0.6) * (1 - smooth(u / 3.2)) + 0.3 * smooth(u / 3.2);
 }
 const prof = Z => { const a = Math.abs(Z); return a <= 0.95 ? 1 : Math.exp(-(((a - 0.95) / 1.7) ** 2)); };
+function baseH(X, Z) {                                     // smooth shape of the mountain, track at Z = 0
+  const c = crest(Math.max(wx(-1.2) - 1.7, Math.min(XMAX, X))), lane = c - 0.31, az = Math.abs(Z);
+  const edge = smooth((10.5 - X) / 6) * smooth((X + 31) / 8) * smooth((Z + 34) / 8);
+  if (Z > 0) return lane * (1 - smooth((az - 1.2) / 5.6) * 1) * (X > XMAX - 0.5 ? smooth((10.5 - X) / 3) : 1);
+  const peak = 0.4 + 18 * Math.exp(-(((X + 6) / 10.5) ** 2) - ((Z + 18) / 9.5) ** 2);
+  const t = smooth((az - 1.2) / 8);
+  return lane * (1 - t) * smooth((X + 22) / 9) + peak * t * edge;
+}
+// the road that climbs from behind the barrier towards the summit
+const CLIMB = new THREE.CatmullRomCurve3([[-10.3, 0], [-13.5, -2.5], [-11, -5.5], [-4, -5.6], [2, -7.5], [1, -11], [-5, -11], [-10, -12.5], [-9.5, -15], [-6, -15.5]].map(p => new THREE.Vector3(p[0], 0, p[1])));
+const BENCH = CLIMB.getSpacedPoints(160).map(p => { p.y = baseH(p.x, p.z); return p; });
 function terrainH(X, Z) {
-  const edge = smooth((Math.abs(Z) - 1.0) / 1.4);
-  const n = 0.42 * Math.sin(0.7 * X + 1.3) * Math.cos(0.9 * Z + 0.4) + 0.28 * Math.sin(1.7 * X - 0.6 * Z) + 0.2 * Math.cos(2.3 * Z + X);
-  const rim = smooth((Math.min(X - XMIN, XMAX - X, ZMAX - Math.abs(Z))) / 2.4);        // sink slightly toward the edge
-  const lane = 1 - smooth((Math.abs(Z) - 0.9) / 0.8), inRange = smooth((X - wx(-1.2) + 2.4) / 0.6) * smooth((XMAX + 1 - X) / 0.6);
-  return Math.max(0.12, (crest(X) * prof(Z) + n * edge + 0.55) * rim - 0.86 * lane * inRange);        // ground under the road sits just below the road surface
+  let h = baseH(X, Z);
+  if (Z < -1.2) {
+    const rough = Math.abs(Math.sin(X * 0.9 + Z * 0.4)) * 0.5 + Math.abs(Math.sin(X * 0.37 - Z * 1.1)) * 0.35 + Math.abs(Math.sin(X * 2.1 + Z * 1.7)) * 0.15 - 0.5;
+    h += rough * Math.min(2.6, h * 0.22) * smooth((-Z - 2) / 4);
+    let d = 9, y = 0; for (const p of BENCH) { const q = Math.hypot(p.x - X, p.z - Z); if (q < d) { d = q; y = p.y; } }
+    if (d < 2) h += (y - 0.08 - h) * Math.min(1, (2 - d) / 0.9);
+  }
+  return Math.max(0.12, h);
 }
 
 /* ------------------------------------------------------------------ main scene */
@@ -54,8 +68,8 @@ export class World {
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.setClearColor(0x000000, 0);
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0xb9d6ee, 55, 150);
-    this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 220); this.homePos = new THREE.Vector3(9, 17, 40); this.camera.position.copy(this.homePos);
-    this.lookAt = new THREE.Vector3(-2.6, 6, -5);
+    this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 220); this.homePos = new THREE.Vector3(7, 15, 34); this.camera.position.copy(this.homePos);
+    this.lookAt = new THREE.Vector3(-2.6, 4.8, -4);
     const c = this.controls = new OrbitControls(this.camera, canvas);
     c.target.copy(this.lookAt); c.enableDamping = true; c.dampingFactor = 0.07; c.enablePan = false; c.minDistance = 9; c.maxDistance = 50;
     c.maxPolarAngle = Math.PI * 0.47; c.minPolarAngle = 0.2;
@@ -72,18 +86,14 @@ export class World {
     const fill = new THREE.DirectionalLight(0xdbeaff, 0.55); fill.position.set(8, 6, 16); s.add(fill);
   }
   buildTerrain() {
-    const nx = 84, nz = 41, dx = (XMAX - XMIN) / nx, dz = 2 * ZMAX / (nz - 1), V = [], rand = rng(11);
-    for (let i = 0; i <= nx; i++) { V[i] = []; for (let j = 0; j < nz; j++) { const X = XMIN + i * dx, Z = -ZMAX + j * dz; V[i][j] = new THREE.Vector3(X, terrainH(X, Z), Z); } }
+    const nx = 120, nz = 110, dx = 41.5 / nx, dz = 41.6 / (nz - 1), V = [], rand = rng(11);
+    for (let i = 0; i <= nx; i++) { V[i] = []; for (let j = 0; j < nz; j++) { const X = -31 + i * dx, Z = -34 + j * dz; V[i][j] = new THREE.Vector3(X, terrainH(X, Z), Z); } }
     const pos = [], colr = [];
     const tri = (a, b, c) => {
       const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).normalize();
       const X = (a.x + b.x + c.x) / 3, Z = (a.z + b.z + c.z) / 3, H = (a.y + b.y + c.y) / 3, r = rand();
-      let k; const shoulder = Math.abs(Z) < 1.5 && X > wx(-1.2) - 0.6 && X < wx(0.6) + 1.2;
-      if (shoulder) k = col(r < 0.5 ? '#b3a778' : '#a69a6c');
-      else if (X < -6.4 && H > 1.7) k = H > 3.3 ? col('#8d8478') : col(r < 0.5 ? '#9a8b76' : '#8f806c');
-      else if (H > 3.15 && X > 0) k = n.y > 0.62 ? col('#f5f8fc') : col('#c9ced6');
-      else if (H > 2.0 && X > -1) k = col(r < 0.5 ? '#9ba2ac' : '#adb3bc');
-      else k = n.y < 0.8 ? col(r < 0.5 ? '#3f8c26' : '#46962b') : col(r < 0.33 ? '#5cab2d' : r < 0.66 ? '#68b536' : '#52a22b');
+      const shoulder = Math.abs(Z) < 1.5 && X > wx(-1.2) - 1.8 && X < wx(0.6) + 1.2, y = H + (r - 0.5) * 1.6;
+      const k = col(shoulder ? (r < 0.5 ? '#b3a778' : '#a69a6c') : y > 12 ? (n.y > 0.55 ? '#f5f8fc' : '#cdd3da') : y > 8 ? '#8d8a89' : y > 5.5 && n.y < 0.85 ? '#8b7a63' : r < 0.33 ? '#4f9a2c' : r < 0.66 ? '#5cab2d' : '#468c28');
       k.offsetHSL(0, 0, (rand() - 0.5) * 0.05);
       for (const p of [a, b, c]) { pos.push(p.x, p.y, p.z); colr.push(k.r, k.g, k.b); }
     };
@@ -96,6 +106,19 @@ export class World {
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.93, side: THREE.DoubleSide }));
     m.castShadow = m.receiveShadow = true; this.scene.add(m);
     this.buildRoad();
+    // climbing road (closed to our car by the barrier) and a forest on the slopes: no other vehicles
+    const rib = (off, w, up, color) => { const P = [], I = []; for (let i = 0; i <= 300; i++) { const u = i / 300, p = CLIMB.getPointAt(u), t = CLIMB.getTangentAt(u), y = terrainH(p.x, p.z) + up;
+        for (const e of [off - w / 2, off + w / 2]) P.push(p.x - t.z * e, y, p.z + t.x * e); if (i < 300) { const q = i * 2; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
+      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); rg.setIndex(I); rg.computeVertexNormals();
+      this.scene.add(new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color, roughness: 0.9, side: THREE.DoubleSide }))); };
+    rib(0, 1.7, 0.16, 0x343944); rib(0.74, 0.08, 0.18, 0xf4f1e4); rib(-0.74, 0.08, 0.18, 0xf4f1e4); rib(0, 0.08, 0.18, 0xffc928);
+    const pines = new THREE.InstancedMesh(new THREE.ConeGeometry(0.6, 1.7, 6), new THREE.MeshStandardMaterial({ color: 0x2c6e2b, flatShading: true }), 420), d = new THREE.Object3D(), rn = rng(23);
+    for (let n = 0, tries = 0; n < 420 && tries < 9000; tries++) {
+      const X = -29 + rn() * 38, Z = -32 + rn() * 29, h = terrainH(X, Z), sc = 0.5 + rn() * 0.6;
+      if (h < 0.3 || h > 8 || BENCH.some(p => Math.hypot(p.x - X, p.z - Z) < 1.7)) continue;
+      d.position.set(X, h + 0.75 * sc, Z); d.scale.setScalar(sc); d.updateMatrix(); pines.setMatrixAt(n++, d.matrix); pines.count = n;
+    }
+    this.scene.add(pines);
     // checkered finish zone across the road
     const n = 24, p = [], uv = [], idx = [], x0 = 0.5, x1 = 0.6;
     for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n; p.push(wx(x), wy(x) + 0.02, -0.9, wx(x), wy(x) + 0.02, 0.9); uv.push(i / n, 0, i / n, 1); if (i < n) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
