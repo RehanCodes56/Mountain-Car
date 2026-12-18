@@ -136,3 +136,5 @@ body.evening{background:linear-gradient(180deg,#3d4a7a 0%,#a8789a 40%,#f2a477 75
 }
 @media(max-width:700px){.ui{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.lbl{width:100%}.seg{flex-wrap:wrap}.seg button{min-height:38px}.btn{height:40px}}
 @media(min-width:1181px) and (min-height:561px){.left{bottom:calc(min(230px,30vh) + 34px);overflow-y:auto;scrollbar-width:thin}.left>*{flex:none}}
+/* golden-hour sky with a misty blue horizon */
+body,.boot{background:radial-gradient(1000px 560px at 10% 6%,rgba(255,206,140,.9),transparent 65%),linear-gradient(180deg,#7d9fc9 0%,#a9bfd8 34%,#e8cfae 58%,#aabfd6 100%)}

@@ -14,7 +14,7 @@ export function buildCountry(scene, wx) {
   };
 
   const canvasTex = (w, h, draw, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); } return t; };
-  const grass = canvasTex(256, 256, g => { g.fillStyle = '#6a9c3c'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { g.fillStyle = ['#5c8c33', '#78a845', '#649638', '#83ad4c'][i % 4]; g.fillRect(rnd(0, 254), rnd(0, 254), 2, rnd(2, 5)); } }, 60);
+  const grass = canvasTex(256, 256, g => { g.fillStyle = '#7c8548'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { g.fillStyle = ['#6e773f', '#8a9254', '#747d43', '#949b5c'][i % 4]; g.fillRect(rnd(0, 254), rnd(0, 254), 2, rnd(2, 5)); } }, 60);
   const ground = mesh(new THREE.PlaneGeometry(400, 400), mat(0xffffff, { map: grass }), 0, 0.08, 0); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
 
   // highway in front of the hills, and a link road up to the end of the track
@@ -70,7 +70,7 @@ export function buildCountry(scene, wx) {
     if ((x > -15 && x < 23 && z > -15 && z < 11.5) || Math.abs(z - ZH) < 2.6 || (x > -32 && x < 11 && z > -35 && z < 8) || (x + 40) ** 2 + (z - 2) ** 2 < 40) continue;
     pines.push([x, s, z, s * 0.7, s, s * 0.7]);
   }
-  many(new THREE.ConeGeometry(1, 2, 6), mat(0x2f7d2c), pines);
+  many(new THREE.ConeGeometry(1, 2, 6), mat(0x4a5f35), pines);
   mesh(new THREE.CircleGeometry(5.5, 28), mat(0x3f9bd8, { roughness: 0.25, flatShading: false }), -40, 0.1, 2).rotation.x = -Math.PI / 2;
 
   // mountain range: one continuous ridged mesh with forest, rock and snow by height
@@ -82,7 +82,7 @@ export function buildCountry(scene, wx) {
     const h = Math.pow(Math.sin(t * Math.PI), 1.6) * (3 + 15 * noise(a, t)) * open;
     mp.push(x, h, z);
     const k = h + Math.sin(a * 61 + t * 47) * 0.9;
-    tint.set(k > 11.5 ? '#f3f6fa' : k > 7 ? '#7d7f86' : k > 4 ? '#6f7360' : k > 1.2 ? '#3f6b38' : '#649638'); mc.push(tint.r, tint.g, tint.b);
+    tint.set(k > 11.5 ? '#f3f6fa' : k > 7 ? '#7d7f86' : k > 4 ? '#6f7360' : k > 1.2 ? '#56663f' : '#7c8548'); mc.push(tint.r, tint.g, tint.b);
     if (i < NA && j < NR) { const p = j * (NA + 1) + i, q = p + NA + 1; mi.push(p, p + 1, q, p + 1, q + 1, q); }
   }
   const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); mg.setAttribute('color', new THREE.Float32BufferAttribute(mc, 3)); mg.setIndex(mi); mg.computeVertexNormals();
@@ -90,7 +90,7 @@ export function buildCountry(scene, wx) {
 
   // broadleaf trees along the highway
   const crowns = [], stems = [];
-  for (let x = -38; x <= 38; x += 3.1) { if (Math.abs(x - 8.6) < 2) continue; const s = rnd(0.55, 0.85), z = 12.4 + rnd(-0.4, 0.8); stems.push([x, 0.6, z]); crowns.push([x, 1.35 + s / 2, z, s, s * 1.1, s, rnd(0, 6), ['#4f8a2e', '#6a9a30', '#3f7a2c'][crowns.length % 3]]); }
+  for (let x = -38; x <= 38; x += 3.1) { if (Math.abs(x - 8.6) < 2) continue; const s = rnd(0.55, 0.85), z = 12.4 + rnd(-0.4, 0.8); stems.push([x, 0.6, z]); crowns.push([x, 1.35 + s / 2, z, s, s * 1.1, s, rnd(0, 6), ['#617239', '#77833f', '#526534'][crowns.length % 3]]); }
   many(new THREE.CylinderGeometry(0.09, 0.13, 1.1, 6), mat(0x6b4a2f), stems);
   many(new THREE.IcosahedronGeometry(1, 1), mat(0xffffff), crowns);
 
