@@ -136,3 +136,17 @@ body.evening{background:linear-gradient(180deg,#3d4a7a 0%,#a8789a 40%,#f2a477 75
 }
 @media(max-width:700px){.ui{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.lbl{width:100%}.seg{flex-wrap:wrap}.seg button{min-height:38px}.btn{height:40px}}
 @media(min-width:1181px) and (min-height:561px){.left{bottom:calc(min(230px,30vh) + 34px);overflow-y:auto;scrollbar-width:thin}.left>*{flex:none}}
+
+/* ---- sharper and easier to read on every device ---- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.stat span{font-size:12.5px}.cmpt{font-size:13px}.cmpt td,.cmpt th{padding-top:7px;padding-bottom:7px}
+.ui{padding-left:max(0px,env(safe-area-inset-left));padding-right:max(0px,env(safe-area-inset-right));padding-bottom:env(safe-area-inset-bottom)}
+@media(min-width:1700px){.ui{zoom:1.2}}
+@media(min-width:2200px){.ui{zoom:1.5}}
+@media(max-width:700px){.stage{height:60vh;height:60svh}.stat{min-height:62px;padding:9px 12px}.stat b{font-size:17px}.stat span{font-size:12px}.title{font-size:16px}}
+/* tablets and phones held sideways: 3D view on the left, panels scroll on the right */
+@media(orientation:landscape) and (max-width:1180px){
+  .stage{position:fixed;left:0;top:0;width:60vw;height:100vh;height:100svh}
+  .ui{margin-left:60vw;grid-template-columns:minmax(0,1fr);padding:10px 12px 24px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.fab.fs{right:auto;left:calc(60vw - 52px)}
+}
