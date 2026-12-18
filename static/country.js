@@ -14,7 +14,7 @@ export function buildCountry(scene, wx) {
   };
 
   const canvasTex = (w, h, draw, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); } return t; };
-  const grass = canvasTex(256, 256, g => { g.fillStyle = '#7c8548'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { g.fillStyle = ['#6e773f', '#8a9254', '#747d43', '#949b5c'][i % 4]; g.fillRect(rnd(0, 254), rnd(0, 254), 2, rnd(2, 5)); } }, 60);
+  const grass = canvasTex(256, 256, g => { g.fillStyle = '#6a9c3c'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { g.fillStyle = ['#5c8c33', '#78a845', '#649638', '#83ad4c'][i % 4]; g.fillRect(rnd(0, 254), rnd(0, 254), 2, rnd(2, 5)); } }, 60);
   const ground = mesh(new THREE.PlaneGeometry(400, 400), mat(0xffffff, { map: grass }), 0, 0.08, 0); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
 
   // highway in front of the hills, and a link road up to the end of the track
@@ -28,6 +28,19 @@ export function buildCountry(scene, wx) {
   const marks = []; for (let x = -70; x <= 70; x += 2) marks.push([x, 0.15, ZH]);
   many(box(1, 0.02, 0.09), paint, marks);
   for (const z of [ZH - 1.15, ZH + 1.15]) mesh(box(160, 0.02, 0.08), paint, 0, 0.15, z);
+
+  // ring road: highway (south), west road, north road and east road, all straight and joined
+  const x0 = -30, x1 = 28, z0 = -26, z1 = 9, rr = 3.5, loop = [], seg = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5); for (let i = 0; i < n; i++) loop.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); };
+  const arc = (cx, cz, a0, a1) => { for (let i = 0; i < 8; i++) { const a = (a0 + (a1 - a0) * i / 8) * Math.PI / 180; loop.push([cx + rr * Math.cos(a), cz + rr * Math.sin(a)]); } };
+  seg([x0 + rr, z1], [x1 - rr, z1]); arc(x1 - rr, z1 - rr, 90, 0); seg([x1, z1 - rr], [x1, z0 + rr]); arc(x1 - rr, z0 + rr, 0, -90);
+  seg([x1 - rr, z0], [x0 + rr, z0]); arc(x0 + rr, z0 + rr, -90, -180); seg([x0, z0 + rr], [x0, z1 - rr]); arc(x0 + rr, z1 - rr, 180, 90);
+  { const P = [], I = [], dsh = []; const n = loop.length;
+    for (let i = 0; i < n; i++) { const a = loop[i], b = loop[(i + 1) % n]; if (a[1] > 8.4 && b[1] > 8.4) continue;
+      const tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) + 1e-6, nx = -tz / l * 1.3, nz = tx / l * 1.3, q = P.length / 3;
+      P.push(a[0] - nx, 0.155, a[1] - nz, a[0] + nx, 0.155, a[1] + nz, b[0] - nx, 0.155, b[1] - nz, b[0] + nx, 0.155, b[1] + nz); I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2);
+      if (i % 3 === 0 && a[1] < 8) dsh.push([(a[0] + b[0]) / 2, 0.17, (a[1] + b[1]) / 2, 1, 1, 1, Math.atan2(-tz, tx)]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); mesh(g, asphalt, 0, 0, 0); many(box(0.9, 0.02, 0.09), paint, dsh); }
+  const route = new THREE.CatmullRomCurve3(loop.map(p => new THREE.Vector3(p[0], 0, p[1])), true, 'centripetal'), routeLen = route.getLength();
 
   // street lamps
   const poles = [], bulbs = [];
@@ -59,6 +72,8 @@ export function buildCountry(scene, wx) {
     chimneys.push([x + w / 4, h + 0.55, z]);
   };
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) house(11.2 + i * 2.8 + rnd(-0.3, 0.3), -5 + j * 4 + rnd(-0.5, 0.5));
+  for (let i = 0; i < 10; i++) house(-24 + i * 5.2 + rnd(-0.4, 0.4), -22.3 + rnd(-0.2, 0.3));
+  for (let j = 0; j < 5; j++) house(-26.4, -19 + j * 4.4 + rnd(-0.3, 0.3));
   lots.forEach((l, i) => many(box(1, 1, 1), styles[i], l));
   many(roofGeo, mat(0xffffff, { map: tiles }), roofs);
   many(box(0.18, 0.5, 0.18), mat(0x8c5a48), chimneys);
@@ -67,30 +82,15 @@ export function buildCountry(scene, wx) {
   const pines = [];
   while (pines.length < 220) {
     const x = rnd(-45, 45), z = rnd(-32, 26), s = rnd(0.5, 1.1);
-    if ((x > -15 && x < 23 && z > -15 && z < 11.5) || Math.abs(z - ZH) < 2.6 || (x > -32 && x < 11 && z > -35 && z < 8) || (x + 40) ** 2 + (z - 2) ** 2 < 40) continue;
+    if ((x > -15 && x < 23 && z > -15 && z < 11.5) || Math.abs(z - ZH) < 2.6 || (x > -27 && x < 11 && z > -17 && z < 8) || Math.abs(x + 30) < 2.6 || Math.abs(x - 28) < 2.6 || Math.abs(z + 24) < 4.5 || (x + 40) ** 2 + (z - 2) ** 2 < 40) continue;
     pines.push([x, s, z, s * 0.7, s, s * 0.7]);
   }
-  many(new THREE.ConeGeometry(1, 2, 6), mat(0x4a5f35), pines);
+  many(new THREE.ConeGeometry(1, 2, 6), mat(0x2f7d2c), pines);
   mesh(new THREE.CircleGeometry(5.5, 28), mat(0x3f9bd8, { roughness: 0.25, flatShading: false }), -40, 0.1, 2).rotation.x = -Math.PI / 2;
-
-  // mountain range: one continuous ridged mesh with forest, rock and snow by height
-  const NA = 220, NR = 18, mp = [], mc = [], mi = [], tint = new THREE.Color();
-  const noise = (a, r) => Math.abs(Math.sin(a * 7 + r * 3)) * 0.45 + Math.abs(Math.sin(a * 17 - r * 9)) * 0.3 + Math.abs(Math.sin(a * 37 + r * 19)) * 0.15 + Math.abs(Math.sin(a * 83 - r * 41)) * 0.07;
-  for (let j = 0; j <= NR; j++) for (let i = 0; i <= NA; i++) {
-    const a = i / NA * Math.PI * 2, t = j / NR, r = 46 + t * 48, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const open = Math.max(0, Math.min(1, (22 - z) / 30));                  // keep the camera side flat
-    const h = Math.pow(Math.sin(t * Math.PI), 1.6) * (3 + 15 * noise(a, t)) * open;
-    mp.push(x, h, z);
-    const k = h + Math.sin(a * 61 + t * 47) * 0.9;
-    tint.set(k > 11.5 ? '#f3f6fa' : k > 7 ? '#7d7f86' : k > 4 ? '#6f7360' : k > 1.2 ? '#56663f' : '#7c8548'); mc.push(tint.r, tint.g, tint.b);
-    if (i < NA && j < NR) { const p = j * (NA + 1) + i, q = p + NA + 1; mi.push(p, p + 1, q, p + 1, q + 1, q); }
-  }
-  const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); mg.setAttribute('color', new THREE.Float32BufferAttribute(mc, 3)); mg.setIndex(mi); mg.computeVertexNormals();
-  mesh(mg, mat(0xffffff, { vertexColors: true, side: THREE.DoubleSide }), 0, 0, 0);
 
   // broadleaf trees along the highway
   const crowns = [], stems = [];
-  for (let x = -38; x <= 38; x += 3.1) { if (Math.abs(x - 8.6) < 2) continue; const s = rnd(0.55, 0.85), z = 12.4 + rnd(-0.4, 0.8); stems.push([x, 0.6, z]); crowns.push([x, 1.35 + s / 2, z, s, s * 1.1, s, rnd(0, 6), ['#617239', '#77833f', '#526534'][crowns.length % 3]]); }
+  for (let x = -38; x <= 38; x += 3.1) { if (Math.abs(x - 8.6) < 2) continue; const s = rnd(0.55, 0.85), z = 12.4 + rnd(-0.4, 0.8); stems.push([x, 0.6, z]); crowns.push([x, 1.35 + s / 2, z, s, s * 1.1, s, rnd(0, 6), ['#4f8a2e', '#6a9a30', '#3f7a2c'][crowns.length % 3]]); }
   many(new THREE.CylinderGeometry(0.09, 0.13, 1.1, 6), mat(0x6b4a2f), stems);
   many(new THREE.IcosahedronGeometry(1, 1), mat(0xffffff), crowns);
 
@@ -102,8 +102,16 @@ export function buildCountry(scene, wx) {
     for (let k = 0; k < 3; k++) { const arm = new THREE.Group(); arm.rotation.z = k * Math.PI * 2 / 3; mesh(box(0.2, 2.2, 0.05), white, 0, 1.1, 0, arm); rotor.add(arm); }
   }
 
+  // a few cars so the world feels alive: some go round each way
+  const cars = [];
+  ['#2f6fe0', '#f0b429', '#38a169', '#f4f4f4', '#8b5cf6', '#ef7d2d', '#19b8c9'].forEach((c, i) => {
+    const car = new THREE.Group(); mesh(box(1.5, 0.36, 0.78), mat(c), 0, 0.42, 0, car); mesh(box(0.8, 0.32, 0.7), mat(0x1a2436), -0.1, 0.74, 0, car);
+    for (const x of [-0.48, 0.48]) mesh(box(0.34, 0.34, 0.86), mat(0x14171d), x, 0.3, 0, car);
+    scene.add(car); cars.push({ car, u: i / 7, dir: i % 3 === 0 ? -1 : 1 });
+  });
   return {
     update(dt) {
+      for (const v of cars) { v.u = (v.u + v.dir * dt * 4.2 / routeLen + 1) % 1; const p = route.getPointAt(v.u), t = route.getTangentAt(v.u).multiplyScalar(v.dir), x = p.x - t.z * 0.55, z = p.z + t.x * 0.55; v.car.position.set(x, 0, z); v.car.rotation.y = Math.atan2(-t.z, t.x); }
       rotors.forEach(r => r.rotation.z -= dt * 1.1);
     },
     setEvening(on) { bulbMat.emissiveIntensity = on ? 2.4 : 0.2; styles.forEach(m => m.emissiveIntensity = on ? 1.3 : 0); }
