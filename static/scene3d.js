@@ -40,7 +40,7 @@ function crest(X) {
 const prof = Z => { const a = Math.abs(Z); return a <= 0.95 ? 1 : Math.exp(-(((a - 0.95) / 1.7) ** 2)); };
 function baseH(X, Z) {                                     // only a small hill around the track; track at Z = 0
   const c = crest(Math.max(wx(-1.2) - 1.7, Math.min(XMAX, X))), lane = c - 0.31, az = Math.abs(Z);
-  if (Z > 0) return lane * (1 - smooth((az - 1.2) / 5.6)) * (X > XMAX - 0.5 ? smooth((10.5 - X) / 3) : 1);
+  if (Z > 0) return lane * (1 - smooth((az - 1.2) / 5.6)) * smooth((X + 22) / 9) * (X > XMAX - 0.5 ? smooth((10.5 - X) / 3) : 1);
   const bump = 0.3 + 2.4 * Math.exp(-(((X + 3) / 8) ** 2) - ((Z + 5) / 4.5) ** 2), t = smooth((az - 1.2) / 6);
   return lane * (1 - t) * smooth((X + 22) / 9) + bump * t * smooth((X + 24) / 6);
 }
@@ -96,6 +96,13 @@ export class World {
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.93, side: THREE.DoubleSide }));
     m.castShadow = m.receiveShadow = true; this.scene.add(m);
     this.buildRoad();
+    // road behind the barrier: runs down the hill and joins the west ring road
+    { const xs = []; for (let X = wx(-1.2) - 1.75; X >= -30.2; X -= 0.4) xs.push(X);
+      const at = (X, off, up) => new THREE.Vector3(X, terrainH(X, 0) + 0.31 - 0.275 * smooth((-X - 12) / 16) + up, off);
+      const rib = (off, w, up, color) => { const P = [], I = []; xs.forEach((X, i) => { for (const e of [off - w / 2, off + w / 2]) P.push(...at(X, e, up).toArray()); if (i < xs.length - 1) { const q = i * 2; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } });
+        const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); rg.setIndex(I); rg.computeVertexNormals();
+        const m = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color, roughness: 0.9, side: THREE.DoubleSide })); m.receiveShadow = true; this.scene.add(m); };
+      rib(0, 1.9, 0, 0x3b404a); rib(0.82, 0.08, 0.015, 0xf4f1e4); rib(-0.82, 0.08, 0.015, 0xf4f1e4); rib(0, 0.07, 0.015, 0xffc928); }
     // checkered finish zone across the road
     const n = 24, p = [], uv = [], idx = [], x0 = 0.5, x1 = 0.6;
     for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n; p.push(wx(x), wy(x) + 0.02, -0.9, wx(x), wy(x) + 0.02, 0.9); uv.push(i / n, 0, i / n, 1); if (i < n) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
