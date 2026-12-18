@@ -119,11 +119,10 @@ export class World {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const k = c.getContext('2d');
     k.fillStyle = '#40454f'; k.fillRect(0, 0, 256, 64); k.fillStyle = '#4a505b'; for (let i = 0; i < 90; i++) k.fillRect(Math.random() * 256, Math.random() * 64, 4, 2);
     k.fillStyle = '#f4f1e4'; k.fillRect(0, 3, 256, 3); k.fillRect(0, 58, 256, 3); k.fillStyle = '#ffc928'; k.fillRect(8, 30, 130, 4);
-    // red and white kerbs on both edges, and a solid barrier where the car's left limit is
+    // red and white kerbs on both edges
     const paintR = new THREE.MeshStandardMaterial({ color: 0xd62f2f, roughness: 0.6 }), paintW = new THREE.MeshStandardMaterial({ color: 0xf5f5f0, roughness: 0.6 });
     const block = (X, z, w, h, d, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(X, crest(X) + h / 2, z); o.rotation.z = Math.atan2(crest(X + 0.1) - crest(X - 0.1), 0.2); o.castShadow = true; this.scene.add(o); };
     for (let i = 0, X = x0; X < wx(0.6) + 0.5; i++, X += 0.32) for (const z of [-0.9, 0.9]) block(X, z, 0.34, 0.09, 0.14, i % 2 ? paintR : paintW);
-    for (let k = 0; k < 6; k++) block(wx(-1.2) - 1.55, -0.8 + k * 0.32, 0.26, 0.85, 0.32, k % 2 ? paintR : paintW);
     const rail = new THREE.MeshStandardMaterial({ color: 0xdfe4ec, metalness: 0.5, roughness: 0.4 }), pts = [];
     for (let i = 0; i <= 60; i++) { const X = x0 + (x1 - x0) * i / 60; pts.push(new THREE.Vector3(X, crest(X) + 0.34, -1.04)); }
     this.scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.05, 5), rail));
