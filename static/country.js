@@ -18,28 +18,31 @@ export function buildCountry(scene, wx) {
   const ground = mesh(new THREE.PlaneGeometry(400, 400), mat(0xffffff, { map: grass }), 0, 0.08, 0); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
 
   // highway in front of the hills, and a link road up to the end of the track
-  const asphalt = mat(0x3b404a), paint = mat(0xf4f1e4), ZH = 9, XL = 8.6;
-  mesh(box(160, 0.06, 2.6), asphalt, 0, 0.11, ZH);
+  const asphalt = mat(0x40454f), paint = mat(0xf4f1e4), yellow = mat(0xffc928), ZH = 9, XL = 8.6;
+  mesh(box(160, 0.06, 1.9), asphalt, 0, 0.11, ZH);
   // one smooth road from the end of the track down to the highway
   const link = new THREE.CatmullRomCurve3([[7, 0.34, 0], [8.2, 0.24, 0.5], [8.8, 0.16, 2.5], [8.8, 0.15, 6], [9.6, 0.15, ZH]].map(p => new THREE.Vector3(...p)));
-  const strip = (w, up, m) => { const P = [], I = []; for (let i = 0; i <= 60; i++) { const p = link.getPointAt(i / 60), t = link.getTangentAt(i / 60); for (const e of [-w / 2, w / 2]) P.push(p.x - t.z * e, p.y + up, p.z + t.x * e); if (i < 60) { const q = i * 2; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
+  const strip = (w, up, m, off = 0) => { const P = [], I = []; for (let i = 0; i <= 60; i++) { const p = link.getPointAt(i / 60), t = link.getTangentAt(i / 60); for (const e of [-w / 2, w / 2]) P.push(p.x - t.z * (e + off), p.y + up, p.z + t.x * (e + off)); if (i < 60) { const q = i * 2; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); mesh(g, m, 0, 0, 0); };
-  asphalt.side = paint.side = THREE.DoubleSide; strip(1.9, 0, asphalt); strip(0.09, 0.02, paint);
-  const marks = []; for (let x = -70; x <= 70; x += 2) marks.push([x, 0.15, ZH]);
-  many(box(1, 0.02, 0.09), paint, marks);
-  for (const z of [ZH - 1.15, ZH + 1.15]) mesh(box(160, 0.02, 0.08), paint, 0, 0.15, z);
+  asphalt.side = paint.side = THREE.DoubleSide; strip(1.9, 0, asphalt); strip(0.08, 0.02, paint, 0.86); strip(0.08, 0.02, paint, -0.86);
+  { const ds = []; for (let i = 0; i < 40; i++) { const u = i / 40 + 0.01, p = link.getPointAt(u), t = link.getTangentAt(u); ds.push([p.x, p.y + 0.03, p.z, 1, 1, 1, Math.atan2(-t.z, t.x)]); } many(box(0.55, 0.02, 0.07), yellow, ds); }
+  const marks = []; for (let x = -70; x <= 70; x += 1.5) marks.push([x, 0.15, ZH]);
+  many(box(0.75, 0.02, 0.07), yellow, marks);
+  for (const z of [ZH - 0.86, ZH + 0.86]) mesh(box(160, 0.02, 0.08), paint, 0, 0.15, z);
 
   // ring road: highway (south), west road, north road and east road, all straight and joined
   const x0 = -30, x1 = 28, z0 = -26, z1 = 9, rr = 3.5, loop = [], seg = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5); for (let i = 0; i < n; i++) loop.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); };
   const arc = (cx, cz, a0, a1) => { for (let i = 0; i < 8; i++) { const a = (a0 + (a1 - a0) * i / 8) * Math.PI / 180; loop.push([cx + rr * Math.cos(a), cz + rr * Math.sin(a)]); } };
   seg([x0 + rr, z1], [x1 - rr, z1]); arc(x1 - rr, z1 - rr, 90, 0); seg([x1, z1 - rr], [x1, z0 + rr]); arc(x1 - rr, z0 + rr, 0, -90);
   seg([x1 - rr, z0], [x0 + rr, z0]); arc(x0 + rr, z0 + rr, -90, -180); seg([x0, z0 + rr], [x0, z1 - rr]); arc(x0 + rr, z1 - rr, 180, 90);
-  { const P = [], I = [], dsh = []; const n = loop.length;
-    for (let i = 0; i < n; i++) { const a = loop[i], b = loop[(i + 1) % n]; if (a[1] > 8.4 && b[1] > 8.4) continue;
-      const tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) + 1e-6, nx = -tz / l * 1.3, nz = tx / l * 1.3, q = P.length / 3;
-      P.push(a[0] - nx, 0.155, a[1] - nz, a[0] + nx, 0.155, a[1] + nz, b[0] - nx, 0.155, b[1] - nz, b[0] + nx, 0.155, b[1] + nz); I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2);
-      if (i % 3 === 0 && a[1] < 8) dsh.push([(a[0] + b[0]) / 2, 0.17, (a[1] + b[1]) / 2, 1, 1, 1, Math.atan2(-tz, tx)]); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); mesh(g, asphalt, 0, 0, 0); many(box(0.9, 0.02, 0.09), paint, dsh); }
+  { const out = { road: [[], []], edge: [[], []] }, dsh = [], n = loop.length;
+    const quad = (A, off, w, y, a, b, tx, tz) => { const l = Math.hypot(tx, tz) + 1e-6, ox = -tz / l, oz = tx / l, P = A[0], I = A[1], q = P.length / 3;
+      P.push(a[0] + ox * (off - w / 2), y, a[1] + oz * (off - w / 2), a[0] + ox * (off + w / 2), y, a[1] + oz * (off + w / 2), b[0] + ox * (off - w / 2), y, b[1] + oz * (off - w / 2), b[0] + ox * (off + w / 2), y, b[1] + oz * (off + w / 2)); I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); };
+    for (let i = 0; i < n; i++) { const a = loop[i], b = loop[(i + 1) % n]; if (a[1] > 8.4 && b[1] > 8.4) continue; const tx = b[0] - a[0], tz = b[1] - a[1];
+      quad(out.road, 0, 1.9, 0.155, a, b, tx, tz); quad(out.edge, 0.86, 0.08, 0.162, a, b, tx, tz); quad(out.edge, -0.86, 0.08, 0.162, a, b, tx, tz);
+      if (a[1] < 8) dsh.push([(a[0] + b[0]) / 2, 0.17, (a[1] + b[1]) / 2, 1, 1, 1, Math.atan2(-tz, tx)]); }
+    for (const [A, m] of [[out.road, asphalt], [out.edge, paint]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A[0], 3)); g.setIndex(A[1]); g.computeVertexNormals(); mesh(g, m, 0, 0, 0); }
+    many(box(0.75, 0.02, 0.07), yellow, dsh); }
   const route = new THREE.CatmullRomCurve3(loop.map(p => new THREE.Vector3(p[0], 0, p[1])), true, 'centripetal'), routeLen = route.getLength();
 
   // street lamps
@@ -111,7 +114,7 @@ export function buildCountry(scene, wx) {
   });
   return {
     update(dt) {
-      for (const v of cars) { v.u = (v.u + v.dir * dt * 4.2 / routeLen + 1) % 1; const p = route.getPointAt(v.u), t = route.getTangentAt(v.u).multiplyScalar(v.dir), x = p.x - t.z * 0.55, z = p.z + t.x * 0.55; v.car.position.set(x, 0, z); v.car.rotation.y = Math.atan2(-t.z, t.x); }
+      for (const v of cars) { v.u = (v.u + v.dir * dt * 4.2 / routeLen + 1) % 1; const p = route.getPointAt(v.u), t = route.getTangentAt(v.u).multiplyScalar(v.dir), x = p.x - t.z * 0.45, z = p.z + t.x * 0.45; v.car.position.set(x, 0, z); v.car.rotation.y = Math.atan2(-t.z, t.x); }
       rotors.forEach(r => r.rotation.z -= dt * 1.1);
     },
     setEvening(on) { bulbMat.emissiveIntensity = on ? 2.4 : 0.2; styles.forEach(m => m.emissiveIntensity = on ? 1.3 : 0); }
