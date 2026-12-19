@@ -38,7 +38,7 @@ function setCards(reward) {
 function stepReplay(dt, now) {
   if (!R) {
     if (now > (S.retry || 0)) { S.retry = now + 1200; nextRollout(); }                                           // until Python sends the first trip, the car rocks in the valley (preview only)
-    sim.p = -0.52 + 0.2 * Math.sin(now / 520); sim.act = Math.cos(now / 520) > 0 ? 2 : 0; world && world.setCar(sim.p, 0, sim.act); return;
+    sim.p = -0.52 + 0.2 * Math.sin(now / 520); sim.act = Math.cos(now / 520) > 0 ? 2 : 0; world && world.setCar(sim.p, 0, sim.act); drawTiles(sim.p, 0); return;
   }
   let reward = '0';
   if (!R.finished && now >= hold) {
@@ -48,13 +48,42 @@ function stepReplay(dt, now) {
     const i = Math.min(ri, R.steps), j = Math.min(i + 1, R.steps), f = ri < R.steps ? frac : 0;
     sim.p = R.pos[i] + (R.pos[j] - R.pos[i]) * f; sim.v = R.vel[i]; sim.act = R.act[Math.min(i, R.act.length - 1)];
     const giveUp = !R.reached && ri >= 100;               // an untrained agent: do not wait for the whole trip
-    if (ri >= R.steps || giveUp) { R.finished = true; sim.act = 1; if (R.reached) { world && world.burst(); flash(`✓ Goal reached in ${R.steps} steps`); } hold = now + (R.reached ? 2000 : 600); }
+    if (ri >= R.steps || giveUp) { R.finished = true; sim.act = 1; if (R.reached) celebrate(R.steps); hold = now + (R.reached ? 2000 : 600); }
   } else if (R.finished && now >= hold && S.playing && (S.loop || !S.state || S.state.status !== 'done')) nextRollout();   // after training: one trip, then the car stops
   reward = R.finished ? (R.reached ? 'Goal' : '0') : '−1';
-  world && world.setCar(sim.p, sim.v, sim.act); setCards(reward);
+  world && world.setCar(sim.p, sim.v, sim.act); setCards(reward); drawTiles(sim.p, sim.v);
 }
 let flashTimer;
 function flash(t) { const el = $('#result'); el.hidden = false; el.dataset.msg = el.textContent; el.textContent = t; clearTimeout(flashTimer); flashTimer = setTimeout(() => renderResult(), 2200); }
+// ---- goal celebration: banner, then three waves of confetti from the flag ----
+let goalTimer = 0;
+function celebrate(steps) {
+  const b = $('#goalBanner'); $('#goalSub').textContent = `${steps} steps · trained for ${S.state ? S.state.k : 0} episodes · untrained car: 1000 steps`;
+  b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); clearTimeout(goalTimer); goalTimer = setTimeout(() => b.hidden = true, 3800);
+  if (world) { world.burst(); setTimeout(() => world.burst(), 900); setTimeout(() => world.burst(), 1800); }
+}
+// ---- tile coding view: which of the 8 shifted grids' tiles are active at the car's position and speed ----
+const TILES = 8, TPOS = [-1.2, 0.6], TVEL = 0.07; let tileFrame = 0;
+function drawTiles(p, v) {
+  if (++tileFrame % 3) return; const cv = $('#tileCv'); if (!cv || cv.offsetParent === null) return;
+  const d = Math.min(Math.max(devicePixelRatio || 1, 2), 3), W = cv.clientWidth, Hh = Math.round(W * 0.66); if (cv.width !== W * d) { cv.width = W * d; cv.height = Hh * d; cv.style.height = Hh + 'px'; }
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, Hh);
+  const L = 34, B = 24, w = W - L - 8, h = Hh - B - 8, X = n => L + n * w, Y = n => 8 + (1 - n) * h;
+  g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(L, 8, w, h); g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1;
+  for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(X(i / 8), 8); g.lineTo(X(i / 8), 8 + h); g.moveTo(L, Y(i / 8)); g.lineTo(L + w, Y(i / 8)); g.stroke(); }
+  const nx = (p - TPOS[0]) / (TPOS[1] - TPOS[0]), ny = (v + TVEL) / (2 * TVEL), list = [];
+  for (let t = 0; t < TILES; t++) {
+    const ix = Math.floor(nx * 8 + t / 8), iy = Math.floor(ny * 8 + ((t * 3) % 8) / 8), ox = t / 8, oy = ((t * 3) % 8) / 8;
+    const x0 = Math.max(0, (ix - ox) / 8), x1 = Math.min(1, (ix + 1 - ox) / 8), y0 = Math.max(0, (iy - oy) / 8), y1 = Math.min(1, (iy + 1 - oy) / 8);
+    g.fillStyle = `hsla(${t * 45},90%,62%,.24)`; g.strokeStyle = `hsl(${t * 45},90%,66%)`; g.lineWidth = 1.5;
+    g.fillRect(X(x0), Y(y1), (x1 - x0) * w, (y1 - y0) * h); g.strokeRect(X(x0), Y(y1), (x1 - x0) * w, (y1 - y0) * h); list.push(`${ix},${iy}`);
+  }
+  const cx = X(Math.max(0, Math.min(1, nx))), cy = Y(Math.max(0, Math.min(1, ny)));
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, cy, 4.5, 0, 7); g.fill(); g.strokeStyle = '#f2704f'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = '#aab6d3'; g.font = '11px Inter,system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('Position →', L + w / 2, Hh - 6);
+  g.save(); g.translate(11, 8 + h / 2); g.rotate(-Math.PI / 2); g.fillText('Velocity →', 0, 0); g.restore();
+  $('#tileNote').innerHTML = `The car lights <b>one tile in each of 8 shifted grids</b> (9×9 tiles each). Its value is the sum of those 8 weights. Active tiles: ${list.map((s, i) => `<i style="color:hsl(${i * 45},90%,70%)">(${s})</i>`).join(' ')}`;
+}
 function renderResult() { const el = $('#result'), st = S.state, s = st && [st.note, st.summary].filter(Boolean).join(' '); el.hidden = !s; if (s) el.textContent = s; }
 
 let last = performance.now();

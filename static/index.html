@@ -36,6 +36,8 @@
   <div class="rightcol slide-t">
     <div class="glass surf fold" id="surfCard"><div class="ct">Cost-to-go value <span class="ctr"><em id="surfLam">λ = 0.9</em><button class="chev sm" data-fold="surfCard" aria-label="Minimize or expand"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></span></div><canvas id="surf"></canvas>
       <span class="ax a1">Position</span><span class="ax a2">Velocity</span><span class="ax a3">Steps to goal</span></div>
+    <div class="glass tile fold" id="tileCard"><div class="ct">Tile coding view <button class="chev sm" data-fold="tileCard" aria-label="Minimize or expand"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
+      <div class="fbody"><canvas id="tileCv" width="300" height="200"></canvas><div class="tilen" id="tileNote"></div></div></div>
     <div class="glass cmp fold" id="cmpCard"><div class="ct">Lambda comparison <button class="chev sm" data-fold="cmpCard" aria-label="Minimize or expand"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
       <div class="fbody"><table class="cmpt" id="cmpTable"></table><div class="cmpn">Fewer steps is better. All avg = every episode so far, Last 20 = recent episodes. To &lt;200 = episodes needed to get below 200 steps per trip. Click a row to watch that λ.</div></div></div>
   </div>
@@ -52,5 +54,6 @@
 </div>
 <div class="nogl" id="nogl" hidden>3D needs WebGL. Please open the page in Chrome or Edge.</div>
 <script type="module" src="/static/app.js"></script>
+<div class="goal" id="goalBanner" hidden><b>🏁 GOAL REACHED!</b><span id="goalSub"></span></div>
 </body>
 </html>

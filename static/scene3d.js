@@ -212,7 +212,7 @@ export class World {
     this.trail.frustumCulled = false; this.scene.add(this.trail); this.hist = []; this.color = new THREE.Color(0x4f8cf5);
   }
   buildConfetti() {
-    const n = 140; this.cf = { n, pos: new Float32Array(n * 3), vel: new Float32Array(n * 3), col: new Float32Array(n * 3) };
+    const n = 420; this.cf = { n, pos: new Float32Array(n * 3), vel: new Float32Array(n * 3), col: new Float32Array(n * 3) };
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.cf.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.cf.col, 3));
     this.confetti = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.2, vertexColors: true, transparent: true, depthWrite: false })); this.confetti.frustumCulled = false; this.confetti.visible = false; this.scene.add(this.confetti);
   }
@@ -251,8 +251,8 @@ export class World {
   burst() {
     const c = this.cf, cols = [0xf2704f, 0xf0b429, 0x38c172, 0x4f8cf5, 0x8b6cf0, 0xffffff].map(h => new THREE.Color(h));
     for (let i = 0; i < c.n; i++) { c.pos.set([this.flagPos.x + (Math.random() - .5) * .6, this.flagPos.y, this.flagPos.z + (Math.random() - .5) * 2], i * 3);
-      c.vel.set([(Math.random() - 0.5) * 5, 3 + Math.random() * 5, (Math.random() - 0.5) * 4], i * 3); const k = cols[i % cols.length]; c.col.set([k.r, k.g, k.b], i * 3); }
-    this.celebrate = 1.8; this.confetti.visible = true; this.confetti.geometry.attributes.color.needsUpdate = true;
+      c.vel.set([(Math.random() - 0.5) * 9, 4 + Math.random() * 8, (Math.random() - 0.5) * 7], i * 3); const k = cols[i % cols.length]; c.col.set([k.r, k.g, k.b], i * 3); }
+    this.celebrate = 3.6; this.confetti.visible = true; this.confetti.geometry.attributes.color.needsUpdate = true;
   }
   render(dt) {
     this.t += dt; const t = this.t; this.country.update(dt);

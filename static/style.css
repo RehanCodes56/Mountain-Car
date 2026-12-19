@@ -149,3 +149,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .ui{margin-left:60vw;grid-template-columns:minmax(0,1fr);padding:10px 12px 24px}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.fab.fs{right:auto;left:calc(60vw - 52px)}
 }
+
+/* ---- tile coding view and goal celebration ---- */
+.tile canvas{width:100%;display:block;border-radius:10px;background:rgba(0,0,0,.22);margin-top:8px}
+.tilen{font-size:12px;line-height:1.5;color:var(--mut);margin-top:8px}.tilen i{font-style:normal;font-weight:600;white-space:nowrap}
+.goal{position:fixed;left:50%;top:24%;transform:translateX(-50%);z-index:1000;pointer-events:none;text-align:center;padding:16px 30px;border-radius:20px;color:#fff;
+  background:linear-gradient(135deg,rgba(255,138,0,.95),rgba(242,64,100,.95));box-shadow:0 18px 50px rgba(240,80,40,.45),0 0 0 3px rgba(255,255,255,.45)}
+.goal[hidden]{display:none}.goal b{display:block;font-size:clamp(22px,4vw,40px);letter-spacing:1px;text-shadow:0 3px 10px rgba(0,0,0,.3)}
+.goal span{display:block;margin-top:6px;font-size:clamp(12px,1.6vw,16px);opacity:.95}
+.goal.go{animation:goalPop .55s cubic-bezier(.2,1.4,.4,1) both,goalOut .5s ease 3.2s forwards}
+@keyframes goalPop{from{transform:translateX(-50%) scale(.3);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}@keyframes goalOut{to{opacity:0;transform:translateX(-50%) translateY(-14px)}}
+@media(min-width:1181px) and (min-height:561px){.rightcol{max-height:calc(100vh - 150px);overflow-y:auto;scrollbar-width:thin}.rightcol>*{flex:none}}
