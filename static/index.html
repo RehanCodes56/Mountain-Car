@@ -7,6 +7,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/icon-32.png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<meta name="theme-color" content="#2748c9">
 <link rel="stylesheet" href="/static/style.css">
 <script type="importmap">{"imports":{"three":"/static/three.module.min.js"}}</script>
 </head>
@@ -18,7 +23,7 @@
   <button class="fab" id="hideBtn" title="Hide or show panels (H)" aria-label="Hide or show panels"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
   <div class="glass mini" id="mini">Episode 0 / 200</div>
   <div class="left slide-l">
-    <div class="glass title">Mountain Car: SARSA(λ) Simulation</div>
+    <div class="glass title"><img class="logo" src="/static/logo.svg" alt="" width="30" height="30">Mountain Car: SARSA(λ) Simulation</div>
     <div class="glass ep"><div class="eprow"><span>EPISODE: <b id="epTxt">0 / 200</b></span><em id="phase">Training</em></div><div class="pbar"><div id="pbar"></div></div></div>
     <div class="glass ctl" id="settings"><div class="chead"><b>Settings</b><button class="chev" id="setBtn" aria-label="Collapse settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div><div class="cbody">
       <div class="row"><button class="btn" id="playBtn">Pause</button><button class="btn" id="replayBtn">Replay</button><button class="btn dark" id="trainBtn">Train again</button></div>
@@ -36,8 +41,6 @@
   <div class="rightcol slide-t">
     <div class="glass surf fold" id="surfCard"><div class="ct">Cost-to-go value <span class="ctr"><em id="surfLam">λ = 0.9</em><button class="chev sm" data-fold="surfCard" aria-label="Minimize or expand"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></span></div><canvas id="surf"></canvas>
       <span class="ax a1">Position</span><span class="ax a2">Velocity</span><span class="ax a3">Steps to goal</span></div>
-    <div class="glass tile fold" id="tileCard"><div class="ct">Tile coding view <button class="chev sm" data-fold="tileCard" aria-label="Minimize or expand"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
-      <div class="fbody"><canvas id="tileCv" width="300" height="200"></canvas><div class="tilen" id="tileNote"></div></div></div>
     <div class="glass cmp fold" id="cmpCard"><div class="ct">Lambda comparison <button class="chev sm" data-fold="cmpCard" aria-label="Minimize or expand"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
       <div class="fbody"><table class="cmpt" id="cmpTable"></table><div class="cmpn">Fewer steps is better. All avg = every episode so far, Last 20 = recent episodes. To &lt;200 = episodes needed to get below 200 steps per trip. Click a row to watch that λ.</div></div></div>
   </div>

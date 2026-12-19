@@ -55,7 +55,7 @@ export class World {
   constructor(canvas) {
     this.canvas = canvas; this.quality = 2; this.dprBase = window.devicePixelRatio || 1; this.shadowEvery = 2; this.follow = false; this.t = 0; this.celebrate = 0; this.offx = 0.1; this.offxTarget = 0.1;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.setClearColor(0x000000, 0);
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0x9fc6e9, 45, 115);
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 220); this.homePos = new THREE.Vector3(7, 15, 34); this.camera.position.copy(this.homePos);
@@ -71,7 +71,7 @@ export class World {
   buildLights() {
     const s = this.scene; s.add(new THREE.HemisphereLight(0xe3f2ff, 0xb7d3a0, 1.0));
     const d = new THREE.DirectionalLight(0xfff0d6, 2.6); d.position.set(-10, 17, 12); d.castShadow = true;
-    const sm = Math.min(4096, this.renderer.capabilities.maxTextureSize / 2); d.shadow.mapSize.set(sm, sm); Object.assign(d.shadow.camera, { left: -21, right: 14, top: 13, bottom: -13, near: 1, far: 70 });
+    const sm = Math.min(2048, this.renderer.capabilities.maxTextureSize / 2); d.shadow.mapSize.set(sm, sm); Object.assign(d.shadow.camera, { left: -21, right: 14, top: 13, bottom: -13, near: 1, far: 70 });
     d.shadow.bias = -0.0005; d.shadow.normalBias = 0.04; d.shadow.radius = 4; s.add(d); this.sun = d;
     const fill = new THREE.DirectionalLight(0xdbeaff, 0.55); fill.position.set(8, 6, 16); s.add(fill);
   }
@@ -226,7 +226,7 @@ export class World {
   resize() {
     const p = this.canvas.parentElement || this.canvas, w = p.clientWidth, h = p.clientHeight; if (!w || !h) return;
     // render at up to 4K (8.3 million pixels): sharp even on a plain 1080p screen
-    this.renderer.setPixelRatio(Math.min(3, Math.max(window.devicePixelRatio || 1, 2), Math.sqrt(8.3e6 / (w * h))));
+    this.renderer.setPixelRatio(Math.max(1, Math.min(3, Math.max(window.devicePixelRatio || 1, 1.5), Math.sqrt(4.5e6 / (w * h))) * (this.res || 1)));
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.zoom = Math.min(1, Math.max(0.8, w / h / 1.5));   // zoom out on tall screens so the whole track fits
     this.narrow = window.matchMedia('(max-width:1180px), (max-height:560px)').matches; this.w = w; this.h = h; this.applyOffset();
   }
@@ -234,7 +234,7 @@ export class World {
   setCentered(on) { this.offxTarget = on ? 0 : 0.1; }
   /* graphics quality: 2 = high, 1 = medium, 0 = low (no shadows, fewer pixels). The page lowers it by itself on slow computers. */
   setQuality() {                                   // there is only one setting: the highest
-    this.sun.castShadow = true; this.shadowEvery = 1; this.resize(); if (this.onQuality) this.onQuality(2);
+    this.sun.castShadow = true; this.shadowEvery = 2; this.resize(); if (this.onQuality) this.onQuality(2);
   }
   setColor(hex) { this.color.set(hex); }                    // the trail shows which lambda is driving
   resetTrail() { this.hist = []; }
@@ -255,6 +255,9 @@ export class World {
     this.celebrate = 3.6; this.confetti.visible = true; this.confetti.geometry.attributes.color.needsUpdate = true;
   }
   render(dt) {
+    // keeps the picture smooth on any computer: if frames get slow, the resolution eases down a little (never a visible option)
+    this.fa = (this.fa === undefined ? 0.016 : this.fa * 0.96 + Math.min(dt, 0.2) * 0.04); this.fc = (this.fc || 0) + 1;
+    if (this.fc % 45 === 0 && this.fa > 0.03 && (this.res || 1) > 0.5) { this.res = (this.res || 1) * 0.85; this.resize(); }
     this.t += dt; const t = this.t; this.country.update(dt);
     if (Math.abs(this.offx - this.offxTarget) > 0.0005) { this.offx += (this.offxTarget - this.offx) * Math.min(1, dt * 5); this.applyOffset(); }
     this.clouds.forEach((c, i) => { c.position.x += dt * (0.25 + i * 0.04); if (c.position.x > 90) c.position.x = -90; });
