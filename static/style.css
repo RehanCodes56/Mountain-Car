@@ -101,7 +101,6 @@ body.hide .mini{opacity:1;transform:translate(-50%,0)}
   background:linear-gradient(180deg,#8fbfe8,#cfe3f3);transition:opacity .6s}.boot.gone{opacity:0;pointer-events:none}
 .spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(28,35,51,.15);border-top-color:#4f8cf5;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 
-.lowgfx .glass,.lowgfx .fab,.lowgfx .mini{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,255,255,.88)}
 body.evening{background:linear-gradient(180deg,#3d4a7a 0%,#a8789a 40%,#f2a477 75%,#f6c58f 100%)}
 /* no live blur over the 3D view: it was a major cause of stutter */
 *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}

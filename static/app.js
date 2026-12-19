@@ -69,7 +69,7 @@ function loop(now) {
 /* ---------- learning curves (log scale so small differences stay visible) ---------- */
 const cv = $('#chart'), cx = cv.getContext('2d');
 function drawChart() {
-  const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); cv.width = r.width * d; cv.height = r.height * d; cx.setTransform(d, 0, 0, d, 0, 0);
+  const r = cv.getBoundingClientRect(), d = Math.min(Math.max(devicePixelRatio || 1, 2), 3); cv.width = r.width * d; cv.height = r.height * d; cx.setTransform(d, 0, 0, d, 0, 0);
   const W = r.width, H = r.height, pad = { l: 34, r: 8, t: 6, b: 20 }, g = cx, st = S.state, N = st ? st.episodes : 200;
   const X = i => pad.l + i / (N - 1) * (W - pad.l - pad.r), Y = v => pad.t + (1 - (Math.log(Math.max(60, v)) - Math.log(60)) / (Math.log(1000) - Math.log(60))) * (H - pad.t - pad.b);
   g.font = '10.5px Inter,system-ui,sans-serif'; g.lineWidth = 1;

@@ -21,7 +21,7 @@ python app.py
 
 Open http://127.0.0.1:8765 in Chrome or Edge. Training starts by itself.
 
-If the 3D view is slow on your computer, the page lowers its graphics automatically. You can also choose **Graphics → Smooth (low)** in Settings, or open `http://127.0.0.1:8765/?gfx=low`.
+The 3D view always runs at the highest quality: up to 4K resolution, soft high-resolution shadows and 16x texture filtering. There is no graphics setting.
 
 ## The world
 

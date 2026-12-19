@@ -27,7 +27,7 @@ function roundedBox(w, h, d, r, bevel = 0.05) {
 function checkerTexture(cols, rows, a = '#1f2430', b = '#ffffff') {
   const c = document.createElement('canvas'); c.width = cols * 32; c.height = rows * 32; const g = c.getContext('2d');
   for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { g.fillStyle = (i + j) % 2 ? a : b; g.fillRect(i * 32, j * 32, 32, 32); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t;
 }
 
 /* ---- the island: a ridge that follows the Mountain Car curve exactly along z = 0 ---- */
@@ -55,7 +55,7 @@ export class World {
   constructor(canvas) {
     this.canvas = canvas; this.quality = 2; this.dprBase = window.devicePixelRatio || 1; this.shadowEvery = 2; this.follow = false; this.t = 0; this.celebrate = 0; this.offx = 0.1; this.offxTarget = 0.1;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.setClearColor(0x000000, 0);
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog(0x9fc6e9, 45, 115);
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 220); this.homePos = new THREE.Vector3(7, 15, 34); this.camera.position.copy(this.homePos);
@@ -71,7 +71,7 @@ export class World {
   buildLights() {
     const s = this.scene; s.add(new THREE.HemisphereLight(0xe3f2ff, 0xb7d3a0, 1.0));
     const d = new THREE.DirectionalLight(0xfff0d6, 2.6); d.position.set(-10, 17, 12); d.castShadow = true;
-    d.shadow.mapSize.set(1024, 1024); Object.assign(d.shadow.camera, { left: -21, right: 14, top: 13, bottom: -13, near: 1, far: 70 });
+    const sm = Math.min(4096, this.renderer.capabilities.maxTextureSize / 2); d.shadow.mapSize.set(sm, sm); Object.assign(d.shadow.camera, { left: -21, right: 14, top: 13, bottom: -13, near: 1, far: 70 });
     d.shadow.bias = -0.0005; d.shadow.normalBias = 0.04; d.shadow.radius = 4; s.add(d); this.sun = d;
     const fill = new THREE.DirectionalLight(0xdbeaff, 0.55); fill.position.set(8, 6, 16); s.add(fill);
   }
@@ -127,7 +127,7 @@ export class World {
     for (let i = 0; i <= 60; i++) { const X = x0 + (x1 - x0) * i / 60; pts.push(new THREE.Vector3(X, crest(X) + 0.34, -1.04)); }
     this.scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.05, 5), rail));
     for (let i = 0; i <= 60; i += 3) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.07), rail); post.position.set(pts[i].x, pts[i].y - 0.17, -1.04); this.scene.add(post); }
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4;
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 16;
     const road = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, side: THREE.DoubleSide })); road.receiveShadow = true; this.scene.add(road);
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(side, 3)); sg.setIndex(sidx); sg.computeVertexNormals();
     const wall = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0x6f747d, roughness: 1, side: THREE.DoubleSide })); wall.castShadow = wall.receiveShadow = true; this.scene.add(wall);
@@ -225,16 +225,16 @@ export class World {
   }
   resize() {
     const p = this.canvas.parentElement || this.canvas, w = p.clientWidth, h = p.clientHeight; if (!w || !h) return;
+    // render at up to 4K (8.3 million pixels): sharp even on a plain 1080p screen
+    this.renderer.setPixelRatio(Math.min(3, Math.max(window.devicePixelRatio || 1, 2), Math.sqrt(8.3e6 / (w * h))));
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.zoom = Math.min(1, Math.max(0.8, w / h / 1.5));   // zoom out on tall screens so the whole track fits
     this.narrow = window.matchMedia('(max-width:1180px), (max-height:560px)').matches; this.w = w; this.h = h; this.applyOffset();
   }
   applyOffset() { if (!this.w) return; this.camera.setViewOffset(this.w, this.h, this.narrow ? 0 : -this.w * this.offx, -this.h * 0.04, this.w, this.h); this.camera.updateProjectionMatrix(); }
   setCentered(on) { this.offxTarget = on ? 0 : 0.1; }
   /* graphics quality: 2 = high, 1 = medium, 0 = low (no shadows, fewer pixels). The page lowers it by itself on slow computers. */
-  setQuality(q) {
-    this.quality = q; this.renderer.setPixelRatio([0.75, 1, Math.min(this.dprBase, 2)][q]);
-    this.sun.castShadow = q > 0; this.shadowEvery = q === 2 ? 2 : 3; this.resize();
-    document.body.classList.toggle('lowgfx', q === 0); if (this.onQuality) this.onQuality(q);
+  setQuality() {                                   // there is only one setting: the highest
+    this.sun.castShadow = true; this.shadowEvery = 1; this.resize(); if (this.onQuality) this.onQuality(2);
   }
   setColor(hex) { this.color.set(hex); }                    // the trail shows which lambda is driving
   resetTrail() { this.hist = []; }
@@ -280,7 +280,7 @@ export class World {
 export class Surface {
   constructor(canvas) {
     this.canvas = canvas; const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.setClearColor(0x000000, 0);
+    r.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 2), 3)); r.setClearColor(0x000000, 0);
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100); this.camera.position.set(12.8, 10.4, 14); this.camera.lookAt(0, 1.4, 0);
     this.n = 36; const n = this.n, geo = this.geo = new THREE.PlaneGeometry(10, 10, n - 1, n - 1); geo.rotateX(-Math.PI / 2);
     geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * n * 3), 3));

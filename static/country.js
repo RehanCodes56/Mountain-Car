@@ -13,8 +13,8 @@ export function buildCountry(scene, wx) {
     scene.add(im); return im;
   };
 
-  const canvasTex = (w, h, draw, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); } return t; };
-  const grass = canvasTex(256, 256, g => { g.fillStyle = '#6a9c3c'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { g.fillStyle = ['#5c8c33', '#78a845', '#649638', '#83ad4c'][i % 4]; g.fillRect(rnd(0, 254), rnd(0, 254), 2, rnd(2, 5)); } }, 60);
+  const canvasTex = (w, h, draw, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); } return t; };
+  const grass = canvasTex(1024, 1024, g => { g.fillStyle = '#6a9c3c'; g.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 24000; i++) { g.fillStyle = ['#5c8c33', '#78a845', '#649638', '#83ad4c'][i % 4]; g.fillRect(rnd(0, 1020), rnd(0, 1020), 2, rnd(3, 9)); } }, 60);
   const ground = mesh(new THREE.PlaneGeometry(400, 400), mat(0xffffff, { map: grass }), 0, 0.08, 0); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
 
   // highway in front of the hills, and a link road up to the end of the track
